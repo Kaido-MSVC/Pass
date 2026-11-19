@@ -8,14 +8,21 @@ The interface supports **Traditional Chinese, Japanese, and English**. On first 
 
 Passwords are generated locally, with no generated-password history stored. While the application is open, its optional 30-second clipboard auto-clear timer can clear copied passwords under the stated conditions; **clipboard content is preserved on exit**, and OS-level clipboard history or other copies cannot be guaranteed to be erased.
 
-Get the installer or portable ZIP from [GitHub Releases](https://github.com/Kaido-MSVC/Pass/releases). Keep the included DLLs, plugins, and license notices together. The application's own code is MIT-licensed, while its dependencies retain their respective licenses. See the Chinese documentation below for the full security, installation, and testing limitations.
+Get the installer or portable ZIP from [the v2.2.6 release](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.2.6). Keep the included DLLs, plugins, and license notices together. The application's own code is MIT-licensed, while its dependencies retain their respective licenses. See the Chinese documentation below for the full security, installation, and testing limitations.
 
 
 作者：Kaido-MSVC　·　Copyright (c) 2026 Kaido-MSVC　·　MIT License
 
 ## 專案介紹
 
-以 Pass BCrypt 2.0 為基礎的獨立 OpenSSL 版。專案位於 `D:\projects\pass-SSL`，原專案 `D:\projects\pass` 維持獨立。應用程式名稱、設定與安裝目錄均為 Pass-SSL，兩版可並存。
+以 Pass BCrypt 2.0 為基礎的獨立 OpenSSL 版。Pass-SSL 的版本來源可從 [v2.2.6 Tag](https://github.com/Kaido-MSVC/Pass/tree/v2.2.6) 查閱。應用程式名稱、設定與安裝目錄均為 Pass-SSL，兩版可並存。
+
+## 正式下載
+
+- [v2.2.6 安裝版與免安裝版](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.2.6)
+- [原始碼 ZIP](https://github.com/Kaido-MSVC/Pass/releases/download/v2.2.6/Pass-SSL-2.2.6-source.zip) · [SHA256SUMS.txt](https://github.com/Kaido-MSVC/Pass/releases/download/v2.2.6/SHA256SUMS.txt)
+
+v2.2.6 修正安裝器的升級行為，升級時不會執行既有安裝目錄的解除安裝程式。詳見下方[版本紀錄](#版本紀錄)。
 
 ## 授權
 
