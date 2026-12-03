@@ -13,7 +13,7 @@ $rootLine = $cache | Where-Object { $_ -match '^OPENSSL_ROOT_DIR:PATH=' }
 if (!$rootLine) { throw 'OpenSSL root missing from configured build.' }
 $opensslRoot = $rootLine.Substring($rootLine.IndexOf('=') + 1)
 $crypto = Join-Path $opensslRoot 'libcrypto-4-x64.dll'
-$expectedOpenSSL = '4.1.0'
+$expectedOpenSSL = '4.1.1'
 if ([Diagnostics.FileVersionInfo]::GetVersionInfo($crypto).ProductVersion -ne $expectedOpenSSL) { throw "Expected OpenSSL $expectedOpenSSL runtime." }
 # Refuse stale notices before replacing any distribution files.
 foreach ($pair in @(@('license.txt','OpenSSL-Apache-2.0.txt'),@('authors.txt','OpenSSL-authors.txt'))) {
@@ -25,7 +25,7 @@ foreach ($pair in @(@('license.txt','OpenSSL-Apache-2.0.txt'),@('authors.txt','O
 if ((Get-FileHash $crypto).Hash -ne (Get-FileHash 'build\libcrypto-4-x64.dll').Hash) { throw 'Build/runtime OpenSSL mismatch. Reconfigure first.' }
 
 # Locate the newest installed VC++ x64 CRT redistributable instead of a hard-coded build number.
-# The app is built with MSVC 14.44; any newer 14.x CRT is backward compatible.
+# The app is built with MSVC 14.52; the shipped CRT must not be older than the toolset.
 $vsRoot = 'C:\Program Files\Microsoft Visual Studio\18\Community'
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 if (Test-Path -LiteralPath $vswhere) {
@@ -34,11 +34,11 @@ if (Test-Path -LiteralPath $vswhere) {
 }
 $redistBase = Join-Path $vsRoot 'VC\Redist\MSVC'
 $crtDir = Get-ChildItem -LiteralPath $redistBase -Directory -ErrorAction Stop |
-    Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' -and [version]$_.Name -ge [version]'14.44.0' } |
+    Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' -and [version]$_.Name -ge [version]'14.52.0' } |
     Sort-Object { [version]$_.Name } -Descending |
     ForEach-Object { Get-ChildItem -LiteralPath (Join-Path $_.FullName 'x64') -Directory -Filter 'Microsoft.VC*.CRT' -ErrorAction SilentlyContinue } |
     Select-Object -First 1
-if (!$crtDir) { throw "No VC++ x64 CRT 14.44+ found under $redistBase." }
+if (!$crtDir) { throw "No VC++ x64 CRT 14.52+ found under $redistBase." }
 Write-Output "Using VC++ runtime: $($crtDir.FullName)"
 
 $portable = Join-Path $PSScriptRoot "dist\portable-v$version"
@@ -50,10 +50,10 @@ if ($running) { throw "Pass-SSL is still running from $expected (PID $($running.
 if (Test-Path -LiteralPath $portable) { Remove-Item -LiteralPath $portable -Recurse -Force }
 New-Item -ItemType Directory -Path $portable -Force | Out-Null
 Copy-Item -LiteralPath 'build\Pass.exe',$crypto -Destination $portable
-$env:PATH = 'D:\qt\6.12.0\msvc2022_64\bin;' + $env:PATH
+$env:PATH = 'D:\qt\6.12.1\msvc2022_64\bin;' + $env:PATH
 # Qt Widgets with the raster engine needs no software OpenGL, D3D compiler, TLS,
 # network-information or touch plugins; keep only image formats the app uses (ico, svg).
-& 'D:\qt\6.12.0\msvc2022_64\bin\windeployqt.exe' --release --no-translations --no-compiler-runtime `
+& 'D:\qt\6.12.1\msvc2022_64\bin\windeployqt.exe' --release --no-translations --no-compiler-runtime `
     --no-opengl-sw --no-system-d3d-compiler `
     --skip-plugin-types tls,networkinformation,generic `
     --exclude-plugins qgif,qicns,qjpeg,qpdf,qtga,qtiff,qwbmp,qwebp `

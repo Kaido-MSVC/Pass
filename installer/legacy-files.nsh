@@ -1,5 +1,5 @@
 ; Reviewed files shipped by Pass-SSL v2.2.2 and removed in v2.2.3.
-; v2.2.3-v2.2.5 have the same payload paths as v2.2.6.
+; v2.2.3-v2.2.6 have the same payload paths as v2.2.7.
 ; Keep this list in source control. Add future retired payload paths here.
 ; Never populate it from the installation directory or remove unknown files.
 !macro PASS_DELETE_LEGACY_FILES

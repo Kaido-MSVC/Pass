@@ -13,9 +13,9 @@ included as LICENSES/zxcvbn-Dropbox-MIT.txt. No network lookup occurs at runtime
 See third_party/zxcvbn-c/PASS-INTEGRATION.md in the source distribution for local
 build adaptations, score mapping, limitations and source hashes.
 
-## Qt 6.12.0
+## Qt 6.12.1
 
-Pass-SSL dynamically links Qt 6.12.0 (Qt Core, Qt Gui, Qt Widgets, Qt Svg and the
+Pass-SSL dynamically links Qt 6.12.1 (Qt Core, Qt Gui, Qt Widgets, Qt Svg and the
 plugins deployed by windeployqt, plus any module those depend on).
 Qt is Copyright (C) The Qt Company Ltd. and other contributors.
 License: GNU Lesser General Public License version 3 (LGPLv3), which incorporates
@@ -23,7 +23,7 @@ the GNU GPL version 3. Full texts: LICENSES/LICENSE.LGPLv3 and LICENSES/LICENSE.
 Notices for third-party code inside Qt: LICENSES/qt-third-party/.
 Qt source and licensing information:
 https://www.qt.io/licensing/open-source-lgpl-obligations
-https://download.qt.io/official_releases/qt/6.12/6.12.0/submodules/
+https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/
 
 The Qt DLLs are shipped unmodified, remain separate files and can be replaced with
 compatible versions. Help > About Qt in the application shows Qt's own notice.
@@ -47,7 +47,7 @@ Full legal text is included in LICENSES/EFF-CC-BY-4.0.txt.
 The original wordlist is embedded unchanged; runtime parsing removes dice codes
 without changing the words or order. Pass is not endorsed by EFF.
 
-## OpenSSL 4.1.0
+## OpenSSL 4.1.1
 
 Copyright The OpenSSL Project Authors and contributors.
 Pass-SSL dynamically links libcrypto-4-x64.dll (VC-WIN64A, release /MD).

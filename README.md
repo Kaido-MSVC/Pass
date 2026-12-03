@@ -1,28 +1,28 @@
-# Pass-SSL 安全密碼產生器 v2.2.6
+# Pass-SSL 安全密碼產生器 v2.2.7
 
 ## English overview
 
-**Pass-SSL v2.2.6** is an offline password and passphrase generator for Windows x64, built with C++/Qt and OpenSSL 4.1.0. It provides configurable character passwords (4–128 characters), EFF word-list passphrases (4–12 words), batch generation, password-strength feedback, and four selectable OpenSSL DRBG options: CTR-DRBG (AES-256-CTR), HASH-DRBG (SHA-256), and HMAC-DRBG (SHA-256 or SHA-512).
+**Pass-SSL v2.2.7** is an offline password and passphrase generator for Windows x64, built with C++23/Qt and OpenSSL 4.1.1. It provides configurable character passwords (4–128 characters), EFF word-list passphrases (4–12 words), batch generation, password-strength feedback, and four selectable OpenSSL DRBG options: CTR-DRBG (AES-256-CTR), HASH-DRBG (SHA-256), and HMAC-DRBG (SHA-256 or SHA-512).
 
 The interface supports **Traditional Chinese, Japanese, and English**. On first launch, the application follows supported Windows display-language preferences; a manually selected language is saved and takes priority thereafter.
 
 Passwords are generated locally, with no generated-password history stored. While the application is open, its optional 30-second clipboard auto-clear timer can clear copied passwords under the stated conditions; **clipboard content is preserved on exit**, and OS-level clipboard history or other copies cannot be guaranteed to be erased.
 
-Get the installer or portable ZIP from [the v2.2.6 release](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.2.6). Keep the included DLLs, plugins, and license notices together. The application's own code is MIT-licensed, while its dependencies retain their respective licenses. See the Chinese documentation below for the full security, installation, and testing limitations.
+Get the installer or portable ZIP from [the v2.2.7 release](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.2.7). Keep the included DLLs, plugins, and license notices together. The application's own code is MIT-licensed, while its dependencies retain their respective licenses. See the Chinese documentation below for the full security, installation, and testing limitations.
 
 
 作者：Kaido-MSVC　·　Copyright (c) 2026 Kaido-MSVC　·　MIT License
 
 ## 專案介紹
 
-以 Pass BCrypt 2.0 為基礎的獨立 OpenSSL 版。Pass-SSL 的版本來源可從 [v2.2.6 Tag](https://github.com/Kaido-MSVC/Pass/tree/v2.2.6) 查閱。應用程式名稱、設定與安裝目錄均為 Pass-SSL，兩版可並存。
+以 Pass BCrypt 2.0 為基礎的獨立 OpenSSL 版。Pass-SSL 的版本來源可從 [v2.2.7 Tag](https://github.com/Kaido-MSVC/Pass/tree/v2.2.7) 查閱。應用程式名稱、設定與安裝目錄均為 Pass-SSL，兩版可並存。
 
 ## 正式下載
 
-- [v2.2.6 安裝版與免安裝版](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.2.6)
-- [原始碼 ZIP](https://github.com/Kaido-MSVC/Pass/releases/download/v2.2.6/Pass-SSL-2.2.6-source.zip) · [SHA256SUMS.txt](https://github.com/Kaido-MSVC/Pass/releases/download/v2.2.6/SHA256SUMS.txt)
+- [v2.2.7 安裝版與免安裝版](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.2.7)
+- [原始碼 ZIP](https://github.com/Kaido-MSVC/Pass/archive/refs/tags/v2.2.7.zip)（GitHub 依 Tag 自動產生）· [SHA256SUMS.txt](https://github.com/Kaido-MSVC/Pass/releases/download/v2.2.7/SHA256SUMS.txt)
 
-v2.2.6 修正安裝器的升級行為，升級時不會執行既有安裝目錄的解除安裝程式。詳見下方[版本紀錄](#版本紀錄)。
+v2.2.7 將語言標準提高為 C++23，並更新為 MSVC 14.52、Qt 6.12.1 與 OpenSSL 4.1.1；程式功能不變。詳見下方[版本紀錄](#版本紀錄)。
 
 ## 授權
 
@@ -30,8 +30,8 @@ Pass-SSL 本身以 **MIT License** 開源，全文見 `LICENSE.txt`。MIT 只涵
 
 | 元件 | 用途 | 授權 |
 |---|---|---|
-| Qt 6.12.0 | 介面（動態連結，DLL 未修改、可替換） | LGPLv3 |
-| OpenSSL 4.1.0 | 安全亂數（libcrypto） | Apache License 2.0 |
+| Qt 6.12.1 | 介面（動態連結，DLL 未修改、可替換） | LGPLv3 |
+| OpenSSL 4.1.1 | 安全亂數（libcrypto） | Apache License 2.0 |
 | zxcvbn-c | 密碼強度估算與字典 | MIT（字典源自 Dropbox zxcvbn，MIT） |
 | EFF Long Wordlist | 隨機單詞密碼詞表 | CC BY 4.0 |
 | Microsoft VC++ Runtime | 執行階段 DLL | Microsoft 再發行條款 |
@@ -63,7 +63,7 @@ Pass-SSL 本身以 **MIT License** 開源，全文見 `LICENSE.txt`。MIT 只涵
 | HMAC-DRBG | SHA-256 | default |
 | HMAC-DRBG | SHA-512 | default |
 
-四個選項皆以 OpenSSL 4.1.0 EVP_RAND API 建立，要求 256-bit DRBG security strength；這不代表輸出密碼必有 256-bit 熵。每個同步產生器持有獨立 SEED-SRC 與所選 DRBG，不共用亂數狀態；每執行緒共用私有 OSSL_LIB_CTX 以快取 provider 演算法。SEED-SRC 取得作業系統熵；不自行用時間或固定值播種。內建 default provider 提供三種 DRBG；不載入外部 openssl.cnf、legacy 或 FIPS provider，亦不宣稱 FIPS 驗證。
+四個選項皆以 OpenSSL 4.1.1 EVP_RAND API 建立，要求 256-bit DRBG security strength；這不代表輸出密碼必有 256-bit 熵。每個同步產生器持有獨立 SEED-SRC 與所選 DRBG，不共用亂數狀態；每執行緒共用私有 OSSL_LIB_CTX 以快取 provider 演算法。SEED-SRC 取得作業系統熵；不自行用時間或固定值播種。內建 default provider 提供三種 DRBG；不載入外部 openssl.cnf、legacy 或 FIPS provider，亦不宣稱 FIPS 驗證。
 
 切換會取消舊工作、清除舊結果與仍屬於本次複製的剪貼簿。下一次工作擷取新的選擇；已卡住的底層呼叫返回前不允許另開工作。選擇立即存至目前使用者的 `PassLocal/Pass-SSL`、`random/algorithm`，重新啟動恢復。未知設定會明確阻擋產生並要求重新選擇。
 
@@ -73,9 +73,9 @@ Pass-SSL 本身以 **MIT License** 開源，全文見 `LICENSE.txt`。MIT 只涵
 
 ### 建置與測試
 
-執行 `build.cmd`。需要已安裝的 Qt 6.12.0 MSVC x64、MSVC 14.44、Windows SDK 10.0.26100.0、CMake、Ninja。C++17、Release、/MD。
+執行 `build.cmd`。需要已安裝的 Qt 6.12.1 MSVC x64、MSVC 14.52（`-vcvars_ver=14.52`，v145；本次實測 `cl` 19.52.37029，套件 14.52.37029）、Windows SDK 10.0.26100.0、CMake 4.5.0（`C:\Program Files\CMake\bin\cmake.exe`，以絕對路徑呼叫）、Ninja（Qt 隨附 `D:\qt\Tools\Ninja`）。C++23（`CMAKE_CXX_STANDARD 23`、`CMAKE_CXX_EXTENSIONS OFF`，實際傳給 cl 的是 `-std:c++23`）、Release、/MD。僅提高語言標準，未使用 C++23 新語言特性或標準函式庫功能。
 
-CMake 明確使用 `D:/Program Files/OpenSSL-Win64`，精確要求 4.1.0 Crypto；匯入庫鎖定 `lib/VC/x64/MD/libcrypto.lib`，用 dumpbin 驗證 x64 與 libcrypto-4-x64.dll 匯入、Release 動態 CRT 相依性，避免 static、MT 或 Debug 庫。組態後將同來源 DLL 複製到 build。更換 OpenSSL 根目錄必須重新組態。
+CMake 明確使用 `D:/Program Files/OpenSSL-Win64`，精確要求 4.1.1 Crypto；匯入庫鎖定 `lib/VC/x64/MD/libcrypto.lib`，用 dumpbin 驗證 x64 與 libcrypto-4-x64.dll 匯入、Release 動態 CRT 相依性，避免 static、MT 或 Debug 庫。組態後將同來源 DLL 複製到 build。更換 OpenSSL 根目錄必須重新組態。
 
 CTest 包含原有規則、GUI、拒絕取樣、失敗、取消、逾時、清零、詞表與生命週期測試，另有四演算法獨立狀態、失敗不備援、provider/SEED-SRC/DRBG 初始化錯誤、重填錯誤及零化測試。GUI 測試使用暫存設定；畫面檔存至 build。
 
@@ -125,6 +125,14 @@ API 依據：[OpenSSL EVP_RAND](https://docs.openssl.org/4.0/man3/EVP_RAND/)、[
 - `clipboard_exit` 使用公開固定樣本，從實際視窗產生、點複製、立即退出，待寫入行程完全結束，再啟動獨立原生讀取行程。涵蓋視窗 close、WM_CLOSE、SC_CLOSE（標題列／系統關閉）、QApplication 退出、同步解構，自動清除開／關，以及外部覆寫／清空；只記錄結果，不記錄剪貼簿文字。
 
 ## 版本紀錄
+
+### v2.2.7 工具鏈與依賴更新
+
+- 語言標準由 C++17 提高為 C++23（`-std:c++23`，非 `c++latest`）；只改標準設定，未使用新語言特性或新標準函式庫功能，程式邏輯不變。
+- 建置工具鏈改為 MSVC 14.52.37029（v145，`-vcvars_ver=14.52`）與 CMake 4.5.0；舊的 14.44、14.51 已不在本機。`build.cmd`、`tools/build-only.cmd`、`tools/build-asan.cmd` 統一使用 14.52，`deploy.ps1` 只採用 14.52 以上的 VC++ CRT，打包的 CRT 不會比工具集舊。
+- OpenSSL 由 4.1.0 更新為 4.1.1（DLL 檔名仍為 `libcrypto-4-x64.dll`）；CMake、版本測試與部署檢查精確要求 4.1.1。OpenSSL Apache-2.0 授權與作者清單與 4.1.1 安裝目錄逐位元相同，未變更。
+- Qt 由 6.12.0 更新為 6.12.1（本機已不提供 6.12.0）；`LICENSES/qt-third-party/` 換成 Qt 6.12.1 官方文件的未修改原檔。
+- 升級前後 Release 建置警告均為 0；v2.2.6 寫入的偏好設定（`HKCU\Software\PassLocal\Pass-SSL`）新版可正確讀取，寫回內容逐位元相同。
 
 ### v2.2.6 安裝器信任邊界修正
 

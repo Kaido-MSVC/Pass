@@ -115,7 +115,7 @@ private slots:
   QCOMPARE(fault::uninstantiated,1000);QVERIFY(fault::zeroOK);QVERIFY(fault::bytesZero);
  }
  void version(){
-  QCOMPARE(QString::fromLatin1(OPENSSL_VERSION_STR),QStringLiteral("4.1.0"));
+  QCOMPARE(QString::fromLatin1(OPENSSL_VERSION_STR),QStringLiteral("4.1.1"));
   QCOMPARE(OpenSSL_version_num(),OPENSSL_VERSION_NUMBER);
   QCOMPARE(QString::fromLatin1(OpenSSL_version(OPENSSL_VERSION)),QString::fromLatin1(OPENSSL_VERSION_TEXT));
  }

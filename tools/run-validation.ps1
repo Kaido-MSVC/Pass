@@ -7,8 +7,8 @@ $version = $versionLine.Matches[0].Groups[1].Value
 if (!$ReportDirectory) { $ReportDirectory = Join-Path $project ('validation\' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
 New-Item -ItemType Directory -Path $ReportDirectory -Force | Out-Null
 $build = Join-Path $project 'build'
-$ctest = 'D:\qt\Tools\CMake_64\bin\ctest.exe'
-$env:PATH = 'D:\qt\6.12.0\msvc2022_64\bin;' + $env:PATH
+$ctest = 'C:\Program Files\CMake\bin\ctest.exe'
+$env:PATH = 'D:\qt\6.12.1\msvc2022_64\bin;' + $env:PATH
 # Raw test diagnostics can contain failed comparisons: retain only in build.
 if($CollectOnly){
     $last=Get-Item -LiteralPath (Join-Path $build 'Testing\Temporary\LastTest.log')
