@@ -11,8 +11,25 @@ void applyAppearance(QApplication& app, const QString& choice = "system");
 #include <memory>
 #include <stdexcept>
 
+// Accepts typing and pasting, but never hands the password back to the clipboard.
+class CheckEdit : public QLineEdit {
+protected:
+    void keyPressEvent(QKeyEvent* event) override {
+        if (event->matches(QKeySequence::Copy) || event->matches(QKeySequence::Cut)) { event->accept(); return; }
+        QLineEdit::keyPressEvent(event);
+    }
+    void contextMenuEvent(QContextMenuEvent* event) override {
+        auto menu = createStandardContextMenu();
+        menu->setObjectName("checkMenu"); menu->setAttribute(Qt::WA_DeleteOnClose);
+        for (auto action : menu->actions())
+            if (action->objectName() == "edit-copy" || action->objectName() == "edit-cut") delete action;
+        menu->popup(event->globalPos());
+    }
+};
+
 class Window : public QMainWindow {
-    QSpinBox *length, *batch, *wordCount, *wordBatch;
+    QSpinBox *length, *batch, *wordCount, *wordBatch, *singleIndex;
+    QWidget *singleRow;
     QComboBox *separator;
     QTabWidget *tabs;
     QWidget *characterPage, *wordPage;
@@ -141,17 +158,28 @@ public:
         generateButton=new QPushButton(QStringLiteral("產生密碼"));generateButton->setObjectName("primary");generateButton->setMinimumHeight(44);cancelButton=new QPushButton(QStringLiteral("取消產生"));cancelButton->setEnabled(false);form->addWidget(generateButton);form->addWidget(cancelButton);
         auto right=new QWidget;auto rightLayout=new QVBoxLayout(right);rightLayout->setContentsMargins(0,0,0,0);columns->addWidget(scrollRules(right),1);
         auto results=new QGroupBox(QStringLiteral("產生結果"));auto resultLayout=new QVBoxLayout(results);rightLayout->addWidget(results,1);
-        output=new QPlainTextEdit;output->setReadOnly(true);output->setUndoRedoEnabled(false);output->setPlaceholderText(QStringLiteral("按下「產生密碼」開始"));output->setFont(QFont("Consolas",12));output->setContextMenuPolicy(Qt::NoContextMenu);resultLayout->addWidget(output);
+        output=new QPlainTextEdit;output->setReadOnly(true);output->setUndoRedoEnabled(false);output->setPlaceholderText(QStringLiteral("按下「產生密碼」開始"));output->setFont(QFont("Consolas",12));output->setContextMenuPolicy(Qt::NoContextMenu);
+        // No selection means no Ctrl+C and no drag; every copy goes through copySecret().
+        output->setTextInteractionFlags(Qt::NoTextInteraction);resultLayout->addWidget(output);
         lengthLabel = new QLabel; lengthLabel->setObjectName("resultLength"); resultLayout->addWidget(lengthLabel);
         visible=new QCheckBox(QStringLiteral("顯示密碼"));visible->setChecked(false);resultLayout->addWidget(visible);autoClear=new QCheckBox(QStringLiteral("複製後 30 秒清除剪貼簿"));autoClear->setChecked(settings.value("autoClear",true).toBool());resultLayout->addWidget(autoClear);
-        auto buttons=new QHBoxLayout;auto copy=new QPushButton(QStringLiteral("複製全部"));auto erase=new QPushButton(QStringLiteral("清除結果"));buttons->addWidget(copy);buttons->addWidget(erase);resultLayout->addLayout(buttons);copyStatus=new QLabel;copyStatus->setWordWrap(true);resultLayout->addWidget(copyStatus);
+        auto buttons=new QHBoxLayout;auto copy=new QPushButton(QStringLiteral("複製全部"));auto erase=new QPushButton(QStringLiteral("清除結果"));buttons->addWidget(copy);buttons->addWidget(erase);resultLayout->addLayout(buttons);
+        singleRow=new QWidget;auto singleLayout=new QHBoxLayout(singleRow);singleLayout->setContentsMargins(0,0,0,0);
+        singleIndex=new QSpinBox;singleIndex->setObjectName("singleIndex");singleIndex->setPrefix(QStringLiteral("第 "));singleIndex->setSuffix(QStringLiteral(" 筆"));singleIndex->setAccessibleName(QStringLiteral("要複製的筆數"));
+        auto copyOne=new QPushButton(QStringLiteral("複製單筆"));copyOne->setObjectName("copySingle");singleLayout->addWidget(singleIndex,1);singleLayout->addWidget(copyOne,1);
+        singleRow->hide();resultLayout->addWidget(singleRow);copyStatus=new QLabel;copyStatus->setWordWrap(true);resultLayout->addWidget(copyStatus);
         inspector=new QGroupBox(QStringLiteral("密碼強度檢查"));auto inspectLayout=new QVBoxLayout(inspector);rightLayout->addWidget(inspector);
-        check=new QLineEdit;check->setMaxLength(128);check->setEchoMode(QLineEdit::Password);check->setPlaceholderText(QStringLiteral("輸入密碼，或使用第一筆產生結果"));inspectLayout->addWidget(check);strength=new QProgressBar;strength->setRange(0,100);inspectLayout->addWidget(strength);matchLabel=new QLabel;matchLabel->setWordWrap(true);inspectLayout->addWidget(matchLabel);analysisLabel=new QLabel;analysisLabel->setWordWrap(true);analysisLabel->setProperty("muted",true);inspectLayout->addWidget(analysisLabel);
+        check=new CheckEdit;check->setMaxLength(128);check->setEchoMode(QLineEdit::Password);check->setPlaceholderText(QStringLiteral("輸入密碼，或使用第一筆產生結果"));inspectLayout->addWidget(check);strength=new QProgressBar;strength->setRange(0,100);inspectLayout->addWidget(strength);matchLabel=new QLabel;matchLabel->setWordWrap(true);inspectLayout->addWidget(matchLabel);analysisLabel=new QLabel;analysisLabel->setWordWrap(true);analysisLabel->setProperty("muted",true);inspectLayout->addWidget(analysisLabel);
         clearTimer.setParent(this);clearTimer.setObjectName("clipboardTimer");clearTimer.setSingleShot(true);
         connect(&clearTimer,&QTimer::timeout,this,[this]{clearCopied();});
         connect(copy,&QPushButton::clicked,this,[this]{
             if(!generated)return;
             QString text=secrets.text();copySecret(text);
+        });
+        connect(copyOne,&QPushButton::clicked,this,[this]{
+            if(!generated)return;
+            QString text=secrets.text();const int index=singleIndex->value()-1;
+            QString one=text.section('\n',index,index);wipeText(text);copySecret(one);
         });
         connect(autoClear,&QCheckBox::toggled,this,[this]{if(!copied.empty())scheduleClear();});
         connect(erase,&QPushButton::clicked,this,[this]{abandonJob();clearResults();clearCopied();refresh();});
@@ -191,7 +219,9 @@ public:
             refresh();
             if(!completed->error.isEmpty()){ruleStatus->setText(completed->error);return;}
             secrets.swap(completed->secret);generated=true;displayResults();
-            QString text=secrets.text();QString first=text.section('\n',0,0);check->setText(first);wipeText(first);wipeText(text);copyStatus->clear();
+            QString text=secrets.text();const int count=static_cast<int>(text.count('\n'))+1;
+            singleIndex->setRange(1,count);singleIndex->setValue(1);singleRow->setVisible(count>1);
+            QString first=text.section('\n',0,0);check->setText(first);wipeText(first);wipeText(text);copyStatus->clear();
         });
         connect(length,&QSpinBox::valueChanged,this,[this]{refresh();});for(auto spin:minima)connect(spin,&QSpinBox::valueChanged,this,[this]{refresh();});for(auto box:enabled)connect(box,&QCheckBox::toggled,this,[this]{refresh();});connect(ambiguous,&QCheckBox::toggled,this,[this]{refresh();});for(auto field:{custom,excluded,check})connect(field,&QLineEdit::textChanged,this,[this]{refresh();});
         connect(wordCount,&QSpinBox::valueChanged,this,[this]{refresh();});
@@ -259,7 +289,7 @@ public:
         clearRetries=0;copied.clear();
     }
     void clearResults() {
-        generated=false;output->clear();check->clear();secrets.clear();copyStatus->clear();lengthLabel->clear();
+        generated=false;output->clear();check->clear();secrets.clear();copyStatus->clear();lengthLabel->clear();singleRow->hide();
     }
     void displayResults() {
         QString text=secrets.text();QString display=visible->isChecked()?QString(text.constData(),text.size()):masked(text);

@@ -6,6 +6,8 @@
 namespace {
 const QString symbols="!@#$%^&*()-_=+[]{};:,.?/~<>|";
 QString clipboardFixture(const pass::Rules&,const std::function<bool()>&) { return symbols; }
+int serial=0;
+QString numberedFixture(const pass::Rules&,const std::function<bool()>&) { return QStringLiteral("Item-%1").arg(++serial,3,10,QChar('0')); }
 QPushButton* namedButton(Window& w,const QString& caption) {
     for(auto b:w.findChildren<QPushButton*>())if(b->text()==caption)return b;
     return nullptr;
@@ -49,6 +51,62 @@ private slots:
         auto copy=namedButton(w,QStringLiteral("複製全部"));QVERIFY(copy);copy->click();
         QCOMPARE(QApplication::clipboard()->text(),symbols+"\n"+symbols);
         namedButton(w,QStringLiteral("清除結果"))->click();QVERIFY(QApplication::clipboard()->text().isEmpty());
+    }
+    void copySingleResult(){
+        serial=0;Window w(numberedFixture);auto batch=w.findChild<QSpinBox*>("characterBatch");batch->setValue(5);
+        auto index=w.findChild<QSpinBox*>("singleIndex");auto single=w.findChild<QPushButton*>("copySingle");QVERIFY(index);QVERIFY(single);
+        auto generate=w.findChild<QPushButton*>("primary");auto out=w.findChild<QPlainTextEdit*>();
+        QVERIFY(single->isHidden() || single->parentWidget()->isHidden());
+        generate->click();QTRY_VERIFY(!out->toPlainText().isEmpty());
+        QVERIFY(!single->parentWidget()->isHidden());QCOMPARE(index->minimum(),1);QCOMPARE(index->maximum(),5);
+        for(int i:{1,3,5}){index->setValue(i);single->click();QCOMPARE(QApplication::clipboard()->text(),QStringLiteral("Item-%1").arg(i,3,10,QChar('0')));}
+        QVERIFY(w.findChild<QTimer*>("clipboardTimer")->isActive());
+        // Revealing the results keeps the chosen entry; a new batch resets it.
+        for(auto box:w.findChildren<QCheckBox*>())if(box->text()==QStringLiteral("顯示密碼"))box->setChecked(true);
+        QCOMPARE(index->value(),5);
+        batch->setValue(2);generate->click();QTRY_VERIFY(!out->toPlainText().isEmpty());
+        QCOMPARE(index->maximum(),2);QCOMPARE(index->value(),1);
+        batch->setValue(1);generate->click();QTRY_VERIFY(!out->toPlainText().isEmpty());QVERIFY(single->parentWidget()->isHidden());
+        batch->setValue(2);generate->click();QTRY_VERIFY(!out->toPlainText().isEmpty());QVERIFY(!single->parentWidget()->isHidden());
+        namedButton(w,QStringLiteral("清除結果"))->click();QVERIFY(single->parentWidget()->isHidden());
+    }
+    void resultsCannotBeSelected(){
+        serial=0;Window w(numberedFixture);w.findChild<QSpinBox*>("characterBatch")->setValue(100);w.show();QVERIFY(QTest::qWaitForWindowExposed(&w));
+        auto out=w.findChild<QPlainTextEdit*>();w.findChild<QPushButton*>("primary")->click();QTRY_VERIFY(!out->toPlainText().isEmpty());
+        for(auto box:w.findChildren<QCheckBox*>())if(box->text()==QStringLiteral("顯示密碼"))box->setChecked(true);
+        QApplication::clipboard()->setText("untouched");
+        auto view=out->viewport();const QPoint from(12,12),to(60,60);
+        QTest::mousePress(view,Qt::LeftButton,{},from);QTest::mouseMove(view,to);QTest::mouseRelease(view,Qt::LeftButton,{},to);QVERIFY(!out->textCursor().hasSelection());
+        QTest::mouseDClick(view,Qt::LeftButton,{},from);QVERIFY(!out->textCursor().hasSelection());
+        out->setFocus();QTest::keyClick(out,Qt::Key_A,Qt::ControlModifier);QTest::keyClick(out,Qt::Key_C,Qt::ControlModifier);QTest::keyClick(out,Qt::Key_Insert,Qt::ControlModifier);
+        QVERIFY(!out->textCursor().hasSelection());QCOMPARE(QApplication::clipboard()->text(),QString("untouched"));
+        // Still scrollable by wheel and by keyboard.
+        auto bar=out->verticalScrollBar();QVERIFY(bar->maximum()>0);bar->setValue(0);
+        QWheelEvent wheel(QPointF(from),view->mapToGlobal(QPointF(from)),{},QPoint(0,-120),Qt::NoButton,Qt::NoModifier,Qt::NoScrollPhase,false);
+        QApplication::sendEvent(view,&wheel);QVERIFY(bar->value()>0);
+        bar->setValue(0);QTest::keyClick(out,Qt::Key_PageDown);QVERIFY(bar->value()>0);
+        QVERIFY(w.grab().save(QCoreApplication::applicationDirPath()+"/ui-plus-single.png"));
+    }
+    void checkFieldCannotBeCopied(){
+        Window w;w.show();QVERIFY(QTest::qWaitForWindowExposed(&w));
+        auto check=w.findChildren<QLineEdit*>().last();QCOMPARE(check->maxLength(),128);
+        for(auto box:w.findChildren<QCheckBox*>())if(box->text()==QStringLiteral("顯示密碼"))box->setChecked(true);
+        QCOMPARE(check->echoMode(),QLineEdit::Normal);check->setFocus();QTest::keyClicks(check,"typed");QCOMPARE(check->text(),QString("typed"));
+        QApplication::clipboard()->setText("untouched");
+        const QList<std::pair<Qt::Key,Qt::KeyboardModifier>> keys={{Qt::Key_C,Qt::ControlModifier},{Qt::Key_X,Qt::ControlModifier},{Qt::Key_Insert,Qt::ControlModifier},{Qt::Key_Delete,Qt::ShiftModifier}};
+        for(const auto& key:keys){
+            check->selectAll();QTest::keyClick(check,key.first,key.second);
+            QCOMPARE(check->text(),QString("typed"));QCOMPARE(QApplication::clipboard()->text(),QString("untouched"));
+        }
+        // The menu keeps paste but offers neither copy nor cut.
+        check->selectAll();QContextMenuEvent request(QContextMenuEvent::Mouse,check->rect().center(),check->mapToGlobal(check->rect().center()));
+        QApplication::sendEvent(check,&request);QPointer<QMenu> menu=check->findChild<QMenu*>("checkMenu");QVERIFY(menu);
+        QStringList names;for(auto action:menu->actions())names+=action->objectName()+"|"+action->text();
+        const QString all=names.join('\n');qInfo().noquote()<<all;
+        QVERIFY(all.contains("paste",Qt::CaseInsensitive));QVERIFY(!all.contains("copy",Qt::CaseInsensitive));QVERIFY(!all.contains("cut",Qt::CaseInsensitive));
+        menu->close();
+        check->clear();QTest::keyClick(check,Qt::Key_V,Qt::ControlModifier);QCOMPARE(check->text(),QString("untouched"));
+        QApplication::clipboard()->clear();
     }
     void appearanceAndIdentity(){
         Window w;QVERIFY(w.windowTitle().contains("Pass v2.0 Plus"));
