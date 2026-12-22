@@ -13,7 +13,8 @@
 
 Plus 的評分與外觀部分整合自 Pass-SSL v2.2.2，亂數核心仍為 BCrypt，沒有 OpenSSL 相依或 DRBG 選單，也未包含 v2.2.3 的全部後續修正。兩條版本線獨立保存，不能視為可互換的原地更新。
 
-[Plus v2.0 正式下載](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.0-plus) ·
+[Plus v2.0.1 正式下載](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.0.1-plus) ·
+[前一版 Plus v2.0](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.0-plus) ·
 [既有 Pass-SSL v2.2.3](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.2.3) ·
 [完整第三方授權索引](LICENSES/INDEX.md)
 

@@ -6,7 +6,8 @@ v2.0 Plus 的維護版，亂數核心與密碼產生規則不變。
 
 - `Pass-2.0.1-Plus-win64-portable.zip`：完整解壓後執行 Pass.exe，目標機須有 Microsoft Visual C++ x64 執行階段 14.52 以上。
 - `Pass-2.0.1-Plus-win64-setup.exe`：NSIS 安裝包，內含官方 VC++ Redistributable，可直接裝在 v2.0 Plus 上升級；**不是 MSI**。
-- `SHA256SUMS-v2.0.1-Plus.txt`：上述檔案的 SHA-256。
+- `SHA256SUMS.txt`：上述檔案的 SHA-256。
+- 原始碼：`plus` 分支，標籤 `v2.0.1-plus`。
 
 ## 變更
 
