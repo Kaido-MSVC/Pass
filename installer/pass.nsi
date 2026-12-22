@@ -35,6 +35,9 @@ AllowSkipFiles off
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE DirectoryLeave
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_TEXT "啟動 Pass"
+!define MUI_FINISHPAGE_RUN_FUNCTION LaunchPass
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
@@ -78,6 +81,10 @@ Function DirectoryLeave
  ${AndIf} ${Cmd} `MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "這個資料夾已存在，而且不是空的：$\r$\n$INSTDIR$\r$\n$\r$\n安裝時會覆寫同名檔案（例如 README.md），解除安裝時也會刪除它們。$\r$\n$\r$\n仍要安裝到這裡嗎？按「否」可返回修改位置。" IDNO`
   Abort
  ${EndIf}
+FunctionEnd
+; Setup runs elevated. Explorer starts Pass with the normal rights of the user.
+Function LaunchPass
+ Exec '"$WINDIR\explorer.exe" "$INSTDIR\Pass.exe"'
 FunctionEnd
 Section "Pass 主程式（必要）" SEC_MAIN
  SectionIn RO
