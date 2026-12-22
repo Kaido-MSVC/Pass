@@ -74,6 +74,25 @@ QString blockingGenerator(const pass::Rules&,const std::function<bool()>&){
 }
 QPushButton* button(Window& w,const QString& text){for(auto b:w.findChildren<QPushButton*>())if(b->text()==pass::uiText(text))return b;return nullptr;}
 QCheckBox* box(Window& w,const QString& text){for(auto b:w.findChildren<QCheckBox*>())if(b->text()==pass::uiText(text))return b;return nullptr;}
+// The status label is the only other label next to the result length.
+QString status(Window& w){auto length=w.findChild<QLabel*>("resultLength");for(auto l:length->parentWidget()->findChildren<QLabel*>(Qt::FindDirectChildrenOnly))if(l!=length)return l->text();return {};}
+QTimer* clearTimer(Window& w){return w.findChild<QTimer*>("clipboardTimer");}
+QCheckBox* autoClear(Window& w){return box(w,QStringLiteral("複製後 30 秒清除剪貼簿"));}
+void setLanguage(Window& w,const char* code){auto combo=w.findChild<QComboBox*>("uiLanguage");combo->setCurrentIndex(combo->findData(code));}
+bool generate(Window& w,int count=1){
+    w.findChild<QSpinBox*>("characterBatch")->setValue(count);auto output=w.findChild<QPlainTextEdit*>();
+    w.findChild<QPushButton*>("primary")->click();return QTest::qWaitFor([&]{return !output->toPlainText().isEmpty();},5000);
+}
+void copyAll(Window& w){button(w,QStringLiteral("複製全部"))->click();}
+// Qt reports changes made by other applications through this signal.
+void notifyReplaced(){fake::replace();emit QApplication::clipboard()->dataChanged();}
+const QString Countdown=QStringLiteral("已複製；%1 秒後安全清除。"), NotAutomatic=QStringLiteral("已複製；不會自動清除。"),
+    Replaced=QStringLiteral("剪貼簿已由其他複製取代。"), Retrying=QStringLiteral("剪貼簿使用中，正在重試清除…"),
+    ClearFailed=QStringLiteral("無法清除剪貼簿；密碼可能仍在剪貼簿，請自行清除。"), CopyFailed=QStringLiteral("無法複製；剪貼簿目前無法存取。");
+bool showsCountdown(Window& w){
+    const QStringList parts=pass::uiText(Countdown).split("%1");const QString text=status(w);
+    return text.startsWith(parts[0]) && text.endsWith(parts[1]) && text.size()>parts[0].size()+parts[1].size();
+}
 }
 
 class ClipboardStateTests:public QObject {
@@ -108,6 +127,48 @@ private slots:
         observedBusy.afterBusyRead=[]{finishWorker=true;while(generationBusy.load())std::this_thread::yield();};
         QTRY_VERIFY(!observedBusy.afterBusyRead);
         QTRY_VERIFY_WITH_TIMEOUT(generate->isEnabled(),1000);
+    }
+    void autoClearToggleMessages(){
+        Window w;QVERIFY(generate(w));copyAll(w);QTRY_VERIFY(showsCountdown(w));QVERIFY(clearTimer(w)->isActive());
+        autoClear(w)->setChecked(false);QVERIFY(!clearTimer(w)->isActive());QCOMPARE(status(w),NotAutomatic);
+        QTest::qWait(300);QCOMPARE(status(w),NotAutomatic);QVERIFY(!fake::text().isEmpty());
+        autoClear(w)->setChecked(true);QVERIFY(showsCountdown(w));QVERIFY(clearTimer(w)->isActive());QCOMPARE(clearTimer(w)->interval(),30000);
+        clearTimer(w)->start(1);QTRY_COMPARE(status(w),QStringLiteral("剪貼簿已安全清除。"));QVERIFY(fake::text().isEmpty());
+    }
+    void replacementIsReported(){
+        Window w;QVERIFY(generate(w));
+        autoClear(w)->setChecked(false);copyAll(w);QCOMPARE(status(w),QStringLiteral("已複製。"));
+        notifyReplaced();QCOMPARE(status(w),Replaced);
+        // Toggling must not claim that the replaced password is still being tracked.
+        autoClear(w)->setChecked(true);QCOMPARE(status(w),Replaced);QVERIFY(!clearTimer(w)->isActive());
+        copyAll(w);QTRY_VERIFY(showsCountdown(w));fake::replace();QTRY_COMPARE(status(w),Replaced);QVERIFY(!clearTimer(w)->isActive());
+    }
+    void persistentLockWarns(){
+        Window w;QVERIFY(generate(w));copyAll(w);fake::locked=true;clearTimer(w)->start(1);
+        QTRY_COMPARE(status(w),Retrying);
+        for(auto code:{"en","ja","zh-TW"}){setLanguage(w,code);QCOMPARE(status(w),pass::uiText(Retrying));}
+        QTRY_COMPARE_WITH_TIMEOUT(status(w),ClearFailed,8000);QVERIFY(!clearTimer(w)->isActive());QVERIFY(!fake::text().isEmpty());
+        for(auto code:{"en","ja","zh-TW"}){setLanguage(w,code);QCOMPARE(status(w),pass::uiText(ClearFailed));}
+        QTest::qWait(300);QCOMPARE(status(w),ClearFailed);
+    }
+    void messagesFollowLanguage_data(){
+        QTest::addColumn<QString>("source");
+        for(const auto& source:{Countdown,QStringLiteral("已複製。"),NotAutomatic,Replaced,QStringLiteral("剪貼簿已安全清除。"),CopyFailed})
+            QTest::newRow(source.toUtf8().constData())<<source;
+    }
+    void messagesFollowLanguage(){
+        QFETCH(QString,source);Window w;QVERIFY(generate(w));
+        if(source==QStringLiteral("已複製。"))autoClear(w)->setChecked(false);
+        if(source==CopyFailed)fake::locked=true;
+        copyAll(w);
+        if(source==NotAutomatic)autoClear(w)->setChecked(false);
+        if(source==Replaced)notifyReplaced();
+        if(source==QStringLiteral("剪貼簿已安全清除。")){clearTimer(w)->start(1);QTRY_COMPARE(status(w),source);}
+        for(auto code:{"en","ja","zh-TW"}){
+            setLanguage(w,code);
+            if(QString(code)!="zh-TW")QVERIFY(pass::uiText(source)!=source);
+            if(source==Countdown)QVERIFY2(showsCountdown(w),code);else QCOMPARE(status(w),pass::uiText(source));
+        }
     }
 };
 int main(int argc,char** argv){

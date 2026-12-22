@@ -181,6 +181,20 @@ private slots:
   const auto before=GetClipboardSequenceNumber();QApplication::clipboard()->setText(value);QVERIFY(GetClipboardSequenceNumber()!=before);
   w.findChild<QTimer*>("clipboardTimer")->start(1);QTest::qWait(30);QCOMPARE(QApplication::clipboard()->text(),value);wipeText(value);
  }
+ void copyMessagesFitWithoutMovingLayout(){
+  Window w;w.show();auto label=w.findChild<QLabel*>("copyStatus");QVERIFY(label);auto erase=button(w,QStringLiteral("清除結果"));QVERIFY(erase);
+  for(auto code:{"zh-TW","ja","en"})for(const QSize size:{QSize(1040,790),QSize(760,600),w.minimumSizeHint()}){
+   auto lang=w.findChild<QComboBox*>("uiLanguage");lang->setCurrentIndex(lang->findData(code));w.resize(size);QTest::qWait(60);
+   w.showCopyState(CopyState::None);QTest::qWait(20);const QRect geometry=label->geometry(), above=erase->geometry();
+   for(int i=1;i<static_cast<int>(std::size(copyStateTexts));++i){
+    w.showCopyState(static_cast<CopyState>(i));QTest::qWait(5);QVERIFY(!label->text().isEmpty());
+    QCOMPARE(label->geometry(),geometry);QCOMPARE(erase->geometry(),above);
+    const QRect needed=label->fontMetrics().boundingRect(0,0,label->width(),QWIDGETSIZE_MAX,Qt::TextWordWrap,label->text());
+    QVERIFY2(needed.height()<=label->height() && needed.width()<=label->width(),
+             qPrintable(QString("%1 message %2: needs %3x%4, has %5x%6").arg(code).arg(i).arg(needed.width()).arg(needed.height()).arg(label->width()).arg(label->height())));
+   }
+  }
+ }
  void clipboardCountdown(){Window w;w.findChild<QPushButton*>("primary")->click();QTRY_VERIFY(!w.findChild<QPlainTextEdit*>()->toPlainText().isEmpty());button(w,QStringLiteral("複製全部"))->click();
   QTest::qWait(250);bool countdown=false;for(auto label:w.findChildren<QLabel*>())countdown|=label->text().contains(QStringLiteral("秒後安全清除"));QVERIFY(countdown);
   QApplication::clipboard()->setText("external");QTRY_VERIFY(!w.findChild<QTimer*>("clipboardCountdown")->isActive());
