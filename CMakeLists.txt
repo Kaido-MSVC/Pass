@@ -96,6 +96,12 @@ target_compile_options(pass_capture_tests PRIVATE /utf-8 /W4)
 add_test(NAME capture_protection COMMAND pass_capture_tests -o pass_capture_tests-results.txt,txt)
 set_tests_properties(capture_protection PROPERTIES TIMEOUT 30)
 
+qt_add_executable(pass_clipboard_tests tests/clipboard_test.cpp resources/resources.qrc)
+target_link_libraries(pass_clipboard_tests PRIVATE pass_core_test Qt6::Test Qt6::Widgets)
+target_compile_options(pass_clipboard_tests PRIVATE /utf-8 /W4)
+add_test(NAME clipboard COMMAND pass_clipboard_tests -o pass_clipboard_tests-results.txt,txt)
+set_tests_properties(clipboard PROPERTIES TIMEOUT 60)
+
 qt_add_executable(pass_plus_tests tests/plus_test.cpp resources/resources.qrc)
 target_link_libraries(pass_plus_tests PRIVATE pass_core_test Qt6::Test Qt6::Widgets)
 target_compile_options(pass_plus_tests PRIVATE /utf-8 /W4)

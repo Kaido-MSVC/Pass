@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Kaido-MSVC
 #include "password.h"
 #include "capture_protection.h"
+#include "clipboard.h"
 #include "wordlist.h"
 #include <QtWidgets>
 void applyAppearance(QApplication& app, const QString& choice = "system");
@@ -30,6 +31,7 @@ class Window : public QMainWindow {
     SecretText secrets;
 
     QTimer clearTimer;
+    int clearRetries = 0;
     SecretText copied;
     QSettings settings;
     bool generated = false;
@@ -146,11 +148,9 @@ public:
         connect(&clearTimer,&QTimer::timeout,this,[this]{clearCopied();});
         connect(copy,&QPushButton::clicked,this,[this]{
             if(!generated)return;
-            QString text=secrets.text();QApplication::clipboard()->setText(text);
-            copied.reserve(static_cast<size_t>(text.size()));copied.append(text);wipeText(text);
-            clearTimer.stop();if(autoClear->isChecked())clearTimer.start(30000);
-            copyStatus->setText(autoClear->isChecked()?QStringLiteral("已複製；30 秒後只清除仍相同的內容。"):QStringLiteral("已複製。"));
+            QString text=secrets.text();copySecret(text);
         });
+        connect(autoClear,&QCheckBox::toggled,this,[this]{if(!copied.empty())scheduleClear();});
         connect(erase,&QPushButton::clicked,this,[this]{abandonJob();clearResults();clearCopied();refresh();});
         connect(visible,&QCheckBox::toggled,this,[this](bool show){check->setEchoMode(show?QLineEdit::Normal:QLineEdit::Password);if(generated)displayResults();});
 #ifdef PASS_TESTING
@@ -225,10 +225,30 @@ public:
     }
     static QString masked(const QString& text) {QString value=text;for(QChar& c:value)if(c!='\n')c=QChar(0x2022);return value;}
     void abandonJob() { if(job){job->abandon();job.reset();} cancelButton->setEnabled(false); }
-    void clearCopied() {
-        clearTimer.stop();QString expected=copied.text();QString actual=QApplication::clipboard()->text();
-        if(!expected.isEmpty() && actual==expected)QApplication::clipboard()->clear();
-        wipeText(expected);wipeText(actual);copied.clear();
+    // Takes over and wipes the caller's plain text.
+    void copySecret(QString& text) {
+        if(!pass::clipboard::copy(reinterpret_cast<HWND>(winId()),text)){
+            // Any earlier copy keeps its own tracking and timer.
+            wipeText(text);copyStatus->setText(QStringLiteral("無法複製：剪貼簿目前無法使用，請再試一次。"));return;
+        }
+        copied.reserve(static_cast<size_t>(text.size()));copied.append(text);wipeText(text);
+        scheduleClear();
+    }
+    void scheduleClear() {
+        clearRetries=0;clearTimer.stop();if(autoClear->isChecked())clearTimer.start(30000);
+        copyStatus->setText(autoClear->isChecked()?QStringLiteral("已複製；30 秒後只清除仍相同的內容。"):QStringLiteral("已複製；不會自動清除剪貼簿。"));
+    }
+    void clearCopied(bool closing=false) {
+        clearTimer.stop();if(copied.empty())return;
+        QString expected=copied.text();
+        const auto result=pass::clipboard::clear(reinterpret_cast<HWND>(winId()),expected,closing?10:1);
+        wipeText(expected);
+        if(result==pass::clipboard::ClearResult::Busy && !closing){
+            // Retry without blocking the window, for at most about five seconds.
+            if(clearRetries<50){++clearRetries;clearTimer.start(100);return;}
+            copyStatus->setText(QStringLiteral("無法清除剪貼簿：其他程式正在使用，請自行清除。"));
+        }
+        clearRetries=0;copied.clear();
     }
     void clearResults() {
         generated=false;output->clear();check->clear();secrets.clear();copyStatus->clear();lengthLabel->clear();
@@ -240,7 +260,11 @@ public:
         lengthLabel->setText(QStringLiteral("第一筆長度：%1 字元").arg(firstLength));
         wipeText(display);wipeText(text);
     }
-    ~Window() override {pollTimer.stop();abandonJob();saveRules();clearResults();clearCopied();}
+    ~Window() override {
+        pollTimer.stop();abandonJob();saveRules();clearResults();
+        // Without auto-clear the user keeps the copy, unless a requested clear is still being retried.
+        if(autoClear->isChecked() || clearRetries>0)clearCopied(true);
+    }
 };
 void applyAppearance(QApplication& app, const QString& choice) {
     // Leave system detection enabled even when the user explicitly chooses a theme.
