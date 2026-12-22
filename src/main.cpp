@@ -121,7 +121,7 @@ public:
 #else
     Window() {
 #endif
-        setWindowTitle(QStringLiteral("Pass v2.0 Plus · 安全密碼產生器")); setWindowIcon(QIcon(":/app.ico"));
+        setWindowTitle(QStringLiteral("Pass v2.0.1 Plus · 安全密碼產生器")); setWindowIcon(QIcon(":/app.ico"));
         const auto screen=QGuiApplication::primaryScreen();const QRect available=screen?screen->availableGeometry():QRect(0,0,1080,830);
         resize(qMin(1040,qMax(400,available.width()-32)),qMin(790,qMax(400,available.height()-32)));
         auto root=new QWidget; setCentralWidget(root); auto page=new QVBoxLayout(root); page->setContentsMargins(28,24,28,24); page->setSpacing(16);
@@ -248,10 +248,10 @@ public:
         auto aboutAction=helpMenu->addAction(QStringLiteral("關於 Pass"));aboutAction->setObjectName("about_pass");
         connect(aboutAction,&QAction::triggered,this,[this]{
             QMessageBox::about(this,QStringLiteral("關於 Pass"),QStringLiteral(
-                "<b>Pass v2.0 Plus · 安全密碼產生器</b><br>"
+                "<b>Pass v2.0.1 Plus · 安全密碼產生器</b><br>"
                 "作者：Kaido-MSVC<br>Copyright (c) 2026 Kaido-MSVC<br>本程式以 MIT License 釋出。<br><br>"
                 "第三方元件：<br>"
-                "· Qt 6.12.0 — LGPLv3（動態連結）<br>"
+                "· Qt 6.12.1 — LGPLv3（動態連結）<br>"
                 "· zxcvbn-c — MIT<br>"
                 "· EFF Long Wordlist — CC BY 4.0<br><br>"
                 "完整條文見程式資料夾的 LICENSE.txt、THIRD_PARTY_NOTICES.md 與 LICENSES。"));});
@@ -359,7 +359,7 @@ QMenu::item:selected,QMenuBar::item:selected{background:#176e65;color:white}
 }
 #ifndef PASS_UI_TEST
 int main(int argc,char** argv) {
-    QApplication app(argc,argv);QCoreApplication::setOrganizationName("PassLocal");QCoreApplication::setApplicationName("Pass");QCoreApplication::setApplicationVersion("2.0 Plus");
+    QApplication app(argc,argv);QCoreApplication::setOrganizationName("PassLocal");QCoreApplication::setApplicationName("Pass");QCoreApplication::setApplicationVersion("2.0.1 Plus");
     applyAppearance(app);
     Window window;window.show();
     if(app.arguments().contains("--word-tab"))window.findChild<QTabWidget*>("modeTabs")->setCurrentIndex(1);

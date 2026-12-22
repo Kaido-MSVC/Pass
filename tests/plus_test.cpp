@@ -109,7 +109,7 @@ private slots:
         QApplication::clipboard()->clear();
     }
     void appearanceAndIdentity(){
-        Window w;QVERIFY(w.windowTitle().contains("Pass v2.0 Plus"));
+        Window w;QVERIFY(w.windowTitle().contains("Pass v2.0.1 Plus"));
         QVERIFY(!w.findChild<QComboBox*>("randomAlgorithm"));
         auto dark=w.findChild<QAction*>("theme_dark");auto light=w.findChild<QAction*>("theme_light");QVERIFY(dark);QVERIFY(light);
         dark->trigger();QVERIFY(qApp->palette().color(QPalette::Window).lightness()<128);

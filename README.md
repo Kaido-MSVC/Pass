@@ -1,4 +1,4 @@
-# Pass v2.0 Plus（BCrypt 版）
+# Pass v2.0.1 Plus（BCrypt 版）
 
 作者：Kaido-MSVC　·　Copyright (c) 2026 Kaido-MSVC　·　MIT License
 
@@ -8,12 +8,12 @@
 
 | 版本線 | 核心 | 原始碼／相依與授權 |
 |---|---|---|
-| Pass 2.0 Plus | Windows BCryptGenRandom | `plus` 分支；Pass MIT、Qt 6.12.0 LGPLv3 動態連結、zxcvbn-c／Dropbox MIT、EFF CC BY 4.0；Mesa／LLVM／Microsoft 元件見授權索引 |
+| Pass 2.0.1 Plus | Windows BCryptGenRandom | `plus` 分支；Pass MIT、Qt 6.12.1 LGPLv3 動態連結、zxcvbn-c／Dropbox MIT、EFF CC BY 4.0；見授權索引 |
 | Pass 2.1 起（含已公開 v2.2.3） | OpenSSL | `main` 的 Pass-SSL 系列；v2.2.3 使用 OpenSSL 4.0.3（Apache-2.0），其他相依依該版文件 |
 
 Plus 的評分與外觀部分整合自 Pass-SSL v2.2.2，亂數核心仍為 BCrypt，沒有 OpenSSL 相依或 DRBG 選單，也未包含 v2.2.3 的全部後續修正。兩條版本線獨立保存，不能視為可互換的原地更新。
 
-[Plus 正式下載](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.0-plus) ·
+[Plus v2.0 正式下載](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.0-plus) ·
 [既有 Pass-SSL v2.2.3](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.2.3) ·
 [完整第三方授權索引](LICENSES/INDEX.md)
 
@@ -23,18 +23,16 @@ Plus 的評分與外觀部分整合自 Pass-SSL v2.2.2，亂數核心仍為 BCry
 
 | 元件 | 用途 | 授權 |
 |---|---|---|
-| Qt 6.12.0 | 介面（動態連結，DLL 未修改、可替換） | LGPLv3 |
-| Mesa llvmpipe 11.2.2／LLVM 3.6 系列 | 軟體 OpenGL 備援（opengl32sw.dll） | MIT、Boost 1.0；LLVM UIUC/NCSA，見授權全文 |
-| Microsoft D3DCompiler_47.dll | Qt 圖形輔助元件 | Microsoft Windows SDK 再發行條款 |
+| Qt 6.12.1 | 介面（動態連結，DLL 未修改、可替換） | LGPLv3 |
 | zxcvbn-c | 密碼強度估算與字典 | MIT（字典源自 Dropbox zxcvbn，MIT） |
 | EFF Long Wordlist | 隨機單詞密碼詞表 | CC BY 4.0 |
 | Microsoft VC++ Redistributable | 執行階段（安裝版以官方安裝程式安裝） | Microsoft 授權條款 |
 
 程式內「說明 › 關於 Pass」顯示作者與元件授權摘要，「說明 › 關於 Qt」顯示 Qt 的授權聲明。安裝程式會先顯示 `LICENSE.txt`。
 
-顯示版本 Pass v2.0 Plus；Windows 字串版本 2.0 Plus；CMake 數值版本 2.0.0，Windows 固定版本 2.0.0.0。
+顯示版本 Pass v2.0.1 Plus；Windows 字串版本 2.0.1 Plus；CMake 數值版本 2.0.1，Windows 固定版本 2.0.1.0。
 
-本次四項修改、ASCII 完整集合與已知限制詳見 [PLUS.md](PLUS.md)。以下保留原有 v2.0 功能說明與歷史驗證紀錄。
+v2.0.1 變更、ASCII 完整集合與已知限制詳見 [PLUS.md](PLUS.md)。以下保留原有 v2.0 功能說明與歷史驗證紀錄。
 
 ## v2.0 雙模式
 
@@ -63,9 +61,9 @@ Qt 6 Widgets / C++17 / Windows BCryptGenRandom，繁體中文離線桌面程式�
 
 ## 執行
 
-可攜版：解壓 dist/Pass-2.0-Plus-win64-portable.zip 後執行 Pass.exe。
-目標電腦須有 Microsoft Visual C++ x64 執行階段。
-安裝版：dist/installer/Pass-2.0-Plus-win64-setup.exe，會安裝官方執行階段、捷徑及解除安裝程式。
+可攜版：解壓 dist/Pass-2.0.1-Plus-win64-portable.zip 後執行 Pass.exe。
+目標電腦須有 Microsoft Visual C++ x64 執行階段 14.52 以上。
+安裝版：dist/installer/Pass-2.0.1-Plus-win64-setup.exe，會安裝官方執行階段、捷徑及解除安裝程式。
 支援 Windows 10 1809 以上及 Windows 11 x64。
 
 ## 功能
@@ -75,16 +73,17 @@ Qt 6 Widgets / C++17 / Windows BCryptGenRandom，繁體中文離線桌面程式�
 - 排除易混淆字元或指定字元；自訂輸入限定可見 ASCII，不含空白。
 - 安全亂數、無偏差字元取樣及整組拒絕取樣；有效候選比例低於 0.1% 時提示調整規則。
 - 顯示受限制的有效組合熵，手動密碼的離線啟發式強度檢查及規則符合度。
-- 密碼預設隱藏，可複製全部；預設 30 秒後僅清除仍相同的剪貼簿內容。
+- 密碼預設隱藏，可複製全部或指定單筆；預設 30 秒後僅清除仍屬於本次複製的剪貼簿內容。
+- 複製的密碼會標記為不存入 Windows 剪貼簿歷史，也不同步到其他裝置。
 - 僅保存規則於目前使用者的 PassLocal/Pass 設定，不將密碼寫入檔案或紀錄。
 
 手動強度評分不是外洩密碼檢查，百分比是介面分數，不是安全機率。
-剪貼簿歷史或其他應用程式可能保留複製內容；本程式只清除目前剪貼簿。
+不遵守 Windows 剪貼簿標記的第三方工具仍可能保留複製內容；本程式只清除目前剪貼簿。
 密碼在程式記憶體中存在；Qt 字串不提供所有副本皆可安全抹除的保證。
 
 ## 建置與測試
 
-執行 build.cmd；已固定本機 MSVC 14.44 x64、SDK 10.0.26100.0、Qt 6.12.0、CMake 3.30.5 及 Ninja。
+執行 build.cmd；已固定本機 MSVC 14.52 x64、SDK 10.0.26100.0、Qt 6.12.1、CMake 3.30.5 及 Ninja。
 測試涵蓋產生規則、不合法規則、自訂字元、各類最低數量、有效組合熵、弱密碼辨識及取消。
 介面測試另驗證批次產生、預設遮罩、顯示密碼、複製、定時清除、保留其他程式的剪貼簿內容、清除結果與無效規則禁止產生。
 工具路徑不同時修改 build.cmd 和 deploy.ps1；不要混用 MinGW Qt。

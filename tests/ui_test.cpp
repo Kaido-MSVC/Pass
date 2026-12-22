@@ -99,7 +99,7 @@ private slots:
   Window w;w.show();auto generate=w.findChild<QPushButton*>("primary");auto output=w.findChild<QPlainTextEdit*>();QVERIFY(generate);QVERIFY(output);
   w.findChild<QSpinBox*>("characterBatch")->setValue(3);generate->click();
   QTRY_VERIFY_WITH_TIMEOUT(!output->toPlainText().isEmpty(),10000);
-  QVERIFY(!output->property("secret").isValid());QVERIFY(!output->isUndoRedoEnabled());QVERIFY(w.windowTitle().contains("v2.0"));
+  QVERIFY(!output->property("secret").isValid());QVERIFY(!output->isUndoRedoEnabled());QVERIFY(w.windowTitle().contains("v2.0.1 Plus"));
   QCheckBox* reveal=nullptr;for(auto box:w.findChildren<QCheckBox*>())if(box->text()==QStringLiteral("顯示密碼"))reveal=box;QVERIFY(reveal);
   const QString hidden=output->toPlainText();reveal->setChecked(true);
   const QString secrets=output->toPlainText();QCOMPARE(secrets.split('\n').size(),3);QVERIFY(hidden!=secrets);

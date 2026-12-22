@@ -1,4 +1,4 @@
-Pass Password Generator (Pass v2.0 Plus)
+Pass Password Generator (Pass v2.0.1 Plus)
 Author: Kaido-MSVC
 
 MIT License
@@ -36,14 +36,14 @@ Pass includes or dynamically links the following components. Each remains
 under its own license; those terms take precedence for that component. Full
 texts are in the LICENSES folder and details in THIRD_PARTY_NOTICES.md.
 
-1. Qt 6.12.0 (Qt Core, Qt Gui, Qt Widgets and deployed plugins)
+1. Qt 6.12.1 (Qt Core, Qt Gui, Qt Widgets and deployed plugins)
    Copyright (C) The Qt Company Ltd. and other contributors.
    License: GNU Lesser General Public License v3 (LGPLv3).
    Files:   LICENSES/LICENSE.LGPLv3, LICENSES/LICENSE.GPLv3,
             LICENSES/qt-third-party/
    Qt is linked dynamically. The Qt DLLs are unmodified and may be replaced
    with compatible versions built by the user.
-   Source:  https://download.qt.io/official_releases/qt/6.12/6.12.0/submodules/
+   Source:  https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/
 
 2. zxcvbn-c (embedded password-strength estimator and dictionaries)
    Copyright (c) 2015-2017 Tony Evans.
@@ -63,13 +63,3 @@ texts are in the LICENSES folder and details in THIRD_PARTY_NOTICES.md.
 
 Windows BCrypt (BCryptGenRandom) is an operating-system component and is not
 redistributed.
-
-5. Mesa llvmpipe 11.2.2 (opengl32sw.dll)
-   Copyright (C) 1999-2007 Brian Paul; Copyright (c) 2013-2016 Khronos Group;
-   C11 threads emulation Copyright yohhoy 2012.
-   MIT and Boost Software License 1.0. Full notices: LICENSES/Mesa-llvmpipe.txt.
-   Legacy LLVM code: LICENSES/LLVM-3.6-LICENSE.txt and supplemental notices.
-
-6. Microsoft D3DCompiler_47.dll
-   Copyright Microsoft Corporation. Windows SDK redistribution terms apply.
-   Full license, notices and REDIST list: LICENSES/Microsoft-Windows-SDK-*.

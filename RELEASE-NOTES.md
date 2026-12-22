@@ -1,3 +1,34 @@
+# Pass 2.0.1 Plus（Windows BCrypt 核心）
+
+v2.0 Plus 的維護版，亂數核心與密碼產生規則不變。
+
+## 下載與使用
+
+- `Pass-2.0.1-Plus-win64-portable.zip`：完整解壓後執行 Pass.exe，目標機須有 Microsoft Visual C++ x64 執行階段 14.52 以上。
+- `Pass-2.0.1-Plus-win64-setup.exe`：NSIS 安裝包，內含官方 VC++ Redistributable，可直接裝在 v2.0 Plus 上升級；**不是 MSI**。
+- `SHA256SUMS-v2.0.1-Plus.txt`：上述檔案的 SHA-256。
+
+## 變更
+
+- 複製的密碼會要求 Windows 不存入剪貼簿歷史（Win+V），也不同步到其他裝置。
+- 複製失敗時會明確提示；只清除仍屬於本程式的剪貼簿內容。
+- 複製後可取消或重新啟動自動清除。沒有勾選自動清除時，關閉程式會保留剪貼簿內容。
+- 新增「複製單筆」。結果欄不能選字或拖曳；強度檢查欄不能複製或剪下。
+- 閒置時不再定期執行工作。
+- 改用 Qt 6.12.1 與 MSVC 14.52，並移除用不到的圖形、網路與圖片格式元件，下載檔更小。
+
+## 相依與授權
+
+Pass 自有程式碼 MIT；Qt 6.12.1 動態連結 LGPLv3；zxcvbn-c／Dropbox 字典 MIT；EFF 詞表 CC BY 4.0；Microsoft VC++ Redistributable 適用 Microsoft 條款。本版不再散布 Mesa llvmpipe／LLVM 與 D3DCompiler。見 `LICENSE.txt`、`THIRD_PARTY_NOTICES.md`、`LICENSES/INDEX.md`。
+
+## 已知限制
+
+執行檔與安裝器均未數位簽章。尚未在乾淨 Windows VM、遠端桌面或 Windows 10 1809 實機驗證。不遵守剪貼簿標記的第三方工具仍可能保留複製內容。其他限制與 v2.0 Plus 相同。
+
+以下為 v2.0 Plus 發行時的說明，內容未改寫。
+
+---
+
 # Pass 2.0 Plus（Windows BCrypt 核心）
 
 Pass 2.0 Plus 是原本 Pass 2.0 非 OpenSSL 核心的強化版。**Pass 2.1 起才切換 OpenSSL**；已公開的 [Pass-SSL v2.2.3](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.2.3) 屬於 OpenSSL 系列，保留原 main、Tag、Release 與附件。Plus 的原始碼在 `plus` 分支，正式 Tag 為 `v2.0-plus`，不是 v2.2.3 的原地升級。

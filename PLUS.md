@@ -1,3 +1,32 @@
+# Pass v2.0.1 Plus（BCrypt 版）
+
+v2.0.1 Plus 是 v2.0 Plus 的維護版。密碼產生規則、BCryptGenRandom 亂數、熵計算、
+強度估算、設定鍵名稱與主視窗擷取排除都沒有改變。顯示與字串版本為 2.0.1 Plus，
+CMake 為 2.0.1，Windows 固定版本為 2.0.1.0。
+
+## v2.0.1 Plus 變更
+
+- 剪貼簿：以 Windows 原生 API 寫入，並加上 ExcludeClipboardContentFromMonitorProcessing、
+  CanIncludeInClipboardHistory=0、CanUploadToCloudClipboard=0，要求 Windows 不將密碼
+  存入剪貼簿歷史（Win+V）或同步到其他裝置。不遵守這些標記的第三方工具仍可能保留內容。
+- 寫入失敗會顯示訊息。清除前確認剪貼簿仍屬於本程式且內容相同；剪貼簿被占用時最多
+  重試約 5 秒。
+- 複製後取消勾選自動清除會停止計時；重新勾選則重新計時 30 秒。沒有勾選時，關閉程式
+  會保留剪貼簿內容。「清除結果」與切換分頁仍會清除本次複製的內容。
+- 閒置時不再執行 25 毫秒計時器。
+- 新增「複製單筆」；結果欄不能選字、複製或拖曳，強度檢查欄不能複製或剪下。
+- 改用 Qt 6.12.1 與 MSVC 14.52（仍為 C++17）。不再隨附 opengl32sw.dll、
+  D3Dcompiler_47.dll、Qt6Network.dll 與用不到的外掛。
+- 安裝程式升級時依固定清單移除上述舊檔，不執行舊版解除安裝程式。
+
+deploy.ps1 輸出 dist/portable-v2.0.1-Plus、Pass-2.0.1-Plus-win64-portable.zip、
+installer/Pass-2.0.1-Plus-win64-setup.exe 與 SHA256SUMS-v2.0.1-Plus.txt，不會覆蓋
+v2.0 Plus 的產物。
+
+以下為 v2.0 Plus 當時的說明與紀錄，內容未改寫。
+
+---
+
 # Pass v2.0 Plus（BCrypt 版）
 
 本版以已驗證的 Pass v2.0 原始碼為基礎，只整合以下四項；顯示版本為
