@@ -22,7 +22,14 @@ Get the installer or portable ZIP from [the v2.2.8 release](https://github.com/K
 - [v2.2.8 安裝版與免安裝版](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.2.8)
 - [原始碼 ZIP](https://github.com/Kaido-MSVC/Pass/archive/refs/tags/v2.2.8.zip)（GitHub 依 Tag 自動產生）· [SHA256SUMS.txt](https://github.com/Kaido-MSVC/Pass/releases/download/v2.2.8/SHA256SUMS.txt)
 
-v2.2.8 修正剪貼簿保護的缺口與提示，並新增「複製單筆」；密碼產生方式、工具鏈與依賴版本不變。詳見下方[版本紀錄](#版本紀錄)。
+v2.2.8 修正剪貼簿保護的缺口與提示，並新增「複製單筆」；密碼產生方式、工具鏈與依賴版本不變。安裝精靈可選擇安裝位置。詳見下方[版本紀錄](#版本紀錄)。
+
+## 安裝與升級
+
+- **全新安裝**：預設位置是 `C:\Program Files\Pass-SSL`，可在精靈中按「瀏覽」改到其他資料夾或磁碟，不能直接裝在磁碟根目錄。資料夾若不是空的，會先警告；請使用本程式專用的資料夾。Program Files 以外的位置，可能允許一般使用者修改程式檔案。
+- **升級**：先關閉 Pass-SSL，再執行新版安裝程式。程式會沿用原位置，不再詢問；v2.2.7 以前的版本也適用。
+- **換位置**：先從 Windows「設定 › 應用程式」解除安裝，再重新執行安裝程式並選擇新位置。偏好設定不會因此刪除。
+- **命令列**：`/S` 為靜默安裝；`/D=完整路徑` 指定位置，必須是最後一個參數，不加引號，且優先於已登錄的位置。靜默的全新安裝遇到非空資料夾會停止並回傳非 0；靜默安裝不會啟動程式。
 
 ## 授權
 
@@ -36,7 +43,7 @@ Pass-SSL 本身以 **MIT License** 開源，全文見 `LICENSE.txt`。MIT 只涵
 | EFF Long Wordlist | 隨機單詞密碼詞表 | CC BY 4.0 |
 | Microsoft VC++ Runtime | 執行階段 DLL | Microsoft 再發行條款 |
 
-程式內「說明 › 關於 Pass-SSL」顯示作者與元件授權摘要，「說明 › 關於 Qt」顯示 Qt 的授權聲明。安裝程式第一頁顯示 `LICENSE.txt`。
+程式內「說明 › 關於 Pass-SSL」顯示作者與元件授權摘要，「說明 › 關於 Qt」顯示 Qt 的授權聲明。安裝程式的授權頁顯示 `LICENSE.txt`。
 
 ## 主要功能
 
@@ -90,7 +97,7 @@ CTest 包含原有規則、GUI、拒絕取樣、失敗、取消、逾時、清�
 
 可攜版附 Qt DLL/plugins、`libcrypto-4-x64.dll`、VC++ Release CRT DLL 與 LICENSES。default provider 內建於 libcrypto，不需外部 provider DLL、OpenSSL 安裝或 D 槽路徑。保留 DLL 與 plugins 的相對位置。Windows 10 1809+／Windows 11 x64；仍依賴 Windows 系統元件與 Universal CRT。
 
-安裝版使用獨立 Pass-SSL 目錄、捷徑與解除安裝鍵；VC++ 執行階段 DLL 與程式一起安裝，不另外執行系統層級 redist。建置測試不執行安裝器。
+安裝版使用獨立 Pass-SSL 目錄、捷徑與解除安裝鍵；VC++ 執行階段 DLL 與程式一起安裝，不另外執行系統層級 redist。CTest 不執行安裝器；安裝器回歸測試另外執行 `tools/test-installer.ps1`，以一般權限的測試安裝檔檢查，只寫入 build 下的測試資料夾與 HKCU 測試機碼。
 
 `Pass.exe --smoke-test` 會實際使用四種演算法分別產生字元及單詞密碼、檢查規則，再開啟 GUI 並退出；失敗回傳非零。可攜驗證應搬移目錄、移除開發 PATH、設定無效 OPENSSL_CONF/OPENSSL_MODULES，確認仍可完成，並檢查載入 DLL 實際位於部署目錄。
 
@@ -135,6 +142,7 @@ API 依據：[OpenSSL EVP_RAND](https://docs.openssl.org/4.0/man3/EVP_RAND/)、[
 - 取消自動清除、重試清除與最後無法清除時，都會說明目前狀態；切換語言後提示會保留並改用新語言。
 - 修正背景工作剛好在檢查期間結束時，「產生密碼」按鈕可能維持停用的問題。
 - 以 `.gitattributes` 鎖定 EFF 詞表的換行，避免 `core.autocrlf=true` 重新 clone 後詞表雜湊不符，使單詞模式停用。已發布的 v2.2.7 不受此問題影響。
+- 安裝精靈新增選擇安裝位置、元件說明，以及完成後以一般權限啟動程式的選項。升級會自動沿用原位置，包括沒有登錄安裝位置的舊版；仍不執行既有資料夾內的解除安裝程式，也不刪除未知檔案。
 - 關閉程式後保留剪貼簿內容的行為不變；設定、演算法、熵計算與擷取保護不變。
 
 ### v2.2.7 工具鏈與依賴更新
