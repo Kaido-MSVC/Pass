@@ -64,6 +64,8 @@ Qt 6 Widgets / C++17 / Windows BCryptGenRandom，繁體中文離線桌面程式�
 可攜版：解壓 dist/Pass-2.0.1-Plus-win64-portable.zip 後執行 Pass.exe。
 目標電腦須有 Microsoft Visual C++ x64 執行階段 14.52 以上。
 安裝版：dist/installer/Pass-2.0.1-Plus-win64-setup.exe，會安裝官方執行階段、捷徑及解除安裝程式。
+安裝精靈可選擇是否建立桌面捷徑，以及安裝位置（預設 C:\Program Files\Pass）；已安裝過時直接升級在原位置並保留設定。安裝或解除安裝前請先關閉 Pass。
+靜默安裝：加上 /S，可另用 /D=路徑 指定位置（須放在最後、不加引號）。
 支援 Windows 10 1809 以上及 Windows 11 x64。
 
 ## 功能
