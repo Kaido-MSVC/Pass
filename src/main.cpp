@@ -89,9 +89,11 @@ class Window : public QMainWindow {
         const bool dark=qApp->palette().color(QPalette::Window).lightness()<128;
         ruleStatus->setStyleSheet(error.isEmpty()?(dark?"color:#65cfb6":"color:#126c56"):(dark?"color:#f09191":"color:#a82929"));
         if(error.isEmpty() && !operationSource.isEmpty())ruleStatus->setText(pass::uiText(operationSource));
-        generateButton->setEnabled(error.isEmpty() && !job && !generationBusy.load());
+        // Read once: a worker finishing in between must not leave the button disabled with no timer.
+        const bool busy = job || generationBusy.load();
+        generateButton->setEnabled(error.isEmpty() && !busy);
         // An abandoned worker may still hold the single generation slot; poll until it is released.
-        if((job || generationBusy.load()) && !pollTimer.isActive())pollTimer.start();
+        if(busy && !pollTimer.isActive())pollTimer.start();
         characterPage->setEnabled(!job); wordPage->setEnabled(!job && pass::wordlist().available());
         for (int i = 0; i < 4; ++i) minima[i]->setEnabled(enabled[i]->isChecked());
         if (words) {
@@ -236,9 +238,10 @@ public:
         pollTimer.setInterval(25);
         connect(&pollTimer,&QTimer::timeout,this,[this]{
             if(!job){
-                generateButton->setEnabled(!generationBusy.load() && validationError().isEmpty());
                 // Poll only while an abandoned worker is still finishing; idle windows do no periodic work.
-                if(!generationBusy.load())pollTimer.stop();
+                const bool busy=generationBusy.load();
+                generateButton->setEnabled(!busy && validationError().isEmpty());
+                if(!busy)pollTimer.stop();
                 return;
             }
             if(std::chrono::steady_clock::now()-job->started>=std::chrono::seconds(10)){

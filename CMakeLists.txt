@@ -152,6 +152,12 @@ target_link_libraries(pass_clipboard_exit_tests PRIVATE pass_core_test Qt6::Test
 target_compile_options(pass_clipboard_exit_tests PRIVATE /utf-8 /W4)
 add_test(NAME clipboard_exit COMMAND pass_clipboard_exit_tests -o clipboard_exit-results.txt,txt)
 set_tests_properties(clipboard_exit PROPERTIES TIMEOUT 300)
-# All UI tests share the interactive Windows clipboard.
+# Uses a fake clipboard on the offscreen platform; needs no clipboard lock.
+qt_add_executable(pass_clipboard_state_tests tests/clipboard_state_test.cpp resources/resources.qrc)
+target_link_libraries(pass_clipboard_state_tests PRIVATE pass_core_test Qt6::Test Qt6::Widgets)
+target_compile_options(pass_clipboard_state_tests PRIVATE /utf-8 /W4)
+add_test(NAME clipboard_state COMMAND pass_clipboard_state_tests -o clipboard_state-results.txt,txt)
+set_tests_properties(clipboard_state PROPERTIES TIMEOUT 120)
+# All other UI tests share the interactive Windows clipboard.
 set_tests_properties(user_interface clipboard_exit missing_wordlist capture_protection PROPERTIES RESOURCE_LOCK windows_clipboard)
 
