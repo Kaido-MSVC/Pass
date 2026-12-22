@@ -195,6 +195,16 @@ private slots:
    }
   }
  }
+ void singleCopyRowFits(){
+  Window w;w.show();w.findChild<QSpinBox*>("characterBatch")->setValue(100);w.findChild<QPushButton*>("primary")->click();
+  auto index=w.findChild<QSpinBox*>("singleIndex");auto copyOne=w.findChild<QPushButton*>("copySingle");QVERIFY(index);QVERIFY(copyOne);
+  QTRY_VERIFY(index->isVisible());index->setValue(100);
+  for(auto code:{"zh-TW","ja","en"}){
+   auto lang=w.findChild<QComboBox*>("uiLanguage");lang->setCurrentIndex(lang->findData(code));w.showCopyState(CopyState::ClearFailed);QTest::qWait(80);
+   QVERIFY2(index->width()>=index->minimumSizeHint().width() && copyOne->width()>=copyOne->minimumSizeHint().width(),code);
+   QVERIFY(w.grab().save(QCoreApplication::applicationDirPath()+QString("/single-%1.png").arg(code)));
+  }
+ }
  void clipboardCountdown(){Window w;w.findChild<QPushButton*>("primary")->click();QTRY_VERIFY(!w.findChild<QPlainTextEdit*>()->toPlainText().isEmpty());button(w,QStringLiteral("複製全部"))->click();
   QTest::qWait(250);bool countdown=false;for(auto label:w.findChildren<QLabel*>())countdown|=label->text().contains(QStringLiteral("秒後安全清除"));QVERIFY(countdown);
   QApplication::clipboard()->setText("external");QTRY_VERIFY(!w.findChild<QTimer*>("clipboardCountdown")->isActive());
