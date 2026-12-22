@@ -88,7 +88,8 @@ void copyAll(Window& w){button(w,QStringLiteral("複製全部"))->click();}
 void notifyReplaced(){fake::replace();emit QApplication::clipboard()->dataChanged();}
 const QString Countdown=QStringLiteral("已複製；%1 秒後安全清除。"), NotAutomatic=QStringLiteral("已複製；不會自動清除。"),
     Replaced=QStringLiteral("剪貼簿已由其他複製取代。"), Retrying=QStringLiteral("剪貼簿使用中，正在重試清除…"),
-    ClearFailed=QStringLiteral("無法清除剪貼簿；密碼可能仍在剪貼簿，請自行清除。"), CopyFailed=QStringLiteral("無法複製；剪貼簿目前無法存取。");
+    ClearFailed=QStringLiteral("無法清除剪貼簿；密碼可能仍在剪貼簿，請自行清除。"), CopyFailed=QStringLiteral("無法複製；剪貼簿目前無法存取。"),
+    CopyFailedEarlierKept=QStringLiteral("這次複製失敗；剪貼簿仍是前一次複製的內容，會照原定時間清除。");
 bool showsCountdown(Window& w){
     const QStringList parts=pass::uiText(Countdown).split("%1");const QString text=status(w);
     return text.startsWith(parts[0]) && text.endsWith(parts[1]) && text.size()>parts[0].size()+parts[1].size();
@@ -150,6 +151,33 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(status(w),ClearFailed,8000);QVERIFY(!clearTimer(w)->isActive());QVERIFY(!fake::text().isEmpty());
         for(auto code:{"en","ja","zh-TW"}){setLanguage(w,code);QCOMPARE(status(w),pass::uiText(ClearFailed));}
         QTest::qWait(300);QCOMPARE(status(w),ClearFailed);
+    }
+    void failedCopyKeepsEarlierSchedule(){
+        Window w;QVERIFY(generate(w));copyAll(w);const QString first=fake::text();QVERIFY(!first.isEmpty());
+        QTest::qWait(700);QVERIFY(generate(w));
+        fake::locked=true;copyAll(w);fake::locked=false;
+        const QString kept=status(w);QTest::qWait(500);
+        // Neither the countdown nor "replaced" may hide the failure, and the 30 seconds are not restarted.
+        QCOMPARE(status(w),kept);QVERIFY(!showsCountdown(w));QVERIFY(status(w)!=Replaced);
+        QCOMPARE(fake::text(),first);QVERIFY(clearTimer(w)->isActive());QCOMPARE(clearTimer(w)->interval(),30000);
+        QVERIFY(clearTimer(w)->remainingTime()<29000);
+        QCOMPARE(status(w),pass::uiText(CopyFailedEarlierKept));
+        for(auto code:{"en","ja","zh-TW"}){setLanguage(w,code);QCOMPARE(status(w),pass::uiText(CopyFailedEarlierKept));}
+        // Toggling keeps the failure visible instead of claiming "copied".
+        autoClear(w)->setChecked(false);QCOMPARE(status(w),CopyFailed);autoClear(w)->setChecked(true);QCOMPARE(status(w),CopyFailedEarlierKept);
+        clearTimer(w)->start(1);QTRY_VERIFY(fake::text().isEmpty());QCOMPARE(status(w),QStringLiteral("剪貼簿已安全清除。"));
+        // The next copy works normally.
+        copyAll(w);QVERIFY(!fake::text().isEmpty());QTRY_VERIFY(showsCountdown(w));
+    }
+    void failedCopyEndsLostTracking_data(){
+        QTest::addColumn<bool>("emptied");QTest::newRow("emptied-but-not-written")<<true;QTest::newRow("replaced-by-another-app")<<false;
+    }
+    void failedCopyEndsLostTracking(){
+        QFETCH(bool,emptied);Window w;QVERIFY(generate(w));copyAll(w);QVERIFY(clearTimer(w)->isActive());
+        if(emptied)fake::setFails=true;else {fake::replace();fake::locked=true;}
+        copyAll(w);
+        QVERIFY(!clearTimer(w)->isActive());QVERIFY(!w.findChild<QTimer*>("clipboardCountdown")->isActive());
+        QCOMPARE(status(w),CopyFailed);QTest::qWait(400);QCOMPARE(status(w),CopyFailed);QVERIFY(fake::text().isEmpty());
     }
     void messagesFollowLanguage_data(){
         QTest::addColumn<QString>("source");

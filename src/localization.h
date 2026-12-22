@@ -83,6 +83,7 @@ inline QString uiText(const QString& source) {
     {QStringLiteral("剪貼簿已安全清除。"), QStringLiteral("Clipboard cleared safely."), QStringLiteral("クリップボードを安全に消去しました。")},
     {QStringLiteral("剪貼簿已由其他複製取代。"), QStringLiteral("Clipboard replaced by a later copy."), QStringLiteral("クリップボードは後のコピーで置き換えられました。")},
     {QStringLiteral("已複製；不會自動清除。"), QStringLiteral("Copied; will not be cleared automatically."), QStringLiteral("コピーしました。自動では消去されません。")},
+    {QStringLiteral("這次複製失敗；剪貼簿仍是前一次複製的內容，會照原定時間清除。"), QStringLiteral("This copy failed; the clipboard still holds the earlier copy, which will be cleared as scheduled."), QStringLiteral("今回のコピーは失敗しました。クリップボードには前回の内容が残っており、予定どおり消去されます。")},
     {QStringLiteral("剪貼簿使用中，正在重試清除…"), QStringLiteral("Clipboard in use; retrying to clear it…"), QStringLiteral("クリップボードは使用中です。消去を再試行しています…")},
     {QStringLiteral("無法清除剪貼簿；密碼可能仍在剪貼簿，請自行清除。"), QStringLiteral("Could not clear the clipboard; the password may still be there. Please clear it yourself."), QStringLiteral("クリップボードを消去できません。パスワードが残っている可能性があります。手動で消去してください。")},
     {QStringLiteral("第一筆長度：%1 字元"), QStringLiteral("First result: %1 characters"), QStringLiteral("最初の結果：%1文字")},

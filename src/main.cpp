@@ -23,7 +23,7 @@ constexpr auto clearClipboardContents=&::EmptyClipboard;
 #endif
 
 // Every message of the copy status label; the order matches copyStateTexts.
-enum class CopyState { None, Copied, Countdown, NotAutomatic, Replaced, Cleared, Retrying, ClearFailed, CopyFailed, PreferencesFailed };
+enum class CopyState { None, Copied, Countdown, NotAutomatic, Replaced, Cleared, Retrying, ClearFailed, CopyFailed, CopyFailedEarlierKept, PreferencesFailed };
 static const QString copyStateTexts[]={
     QString(),
     QStringLiteral("已複製。"),
@@ -34,6 +34,7 @@ static const QString copyStateTexts[]={
     QStringLiteral("剪貼簿使用中，正在重試清除…"),
     QStringLiteral("無法清除剪貼簿；密碼可能仍在剪貼簿，請自行清除。"),
     QStringLiteral("無法複製；剪貼簿目前無法存取。"),
+    QStringLiteral("這次複製失敗；剪貼簿仍是前一次複製的內容，會照原定時間清除。"),
     QStringLiteral("偏好保存失敗；本次選擇仍有效。")};
 
 // Reserves room for the longest message of the current language, so a changing message cannot move the layout.
@@ -159,7 +160,7 @@ class Window : public QMainWindow {
         for(const auto& key:settings.allKeys())if(!allowed.contains(key))settings.remove(key);
         settings.sync();
         // Never hide a warning about a password that may still be on the clipboard.
-        if(settings.status()!=QSettings::NoError && copyState!=CopyState::Retrying && copyState!=CopyState::ClearFailed && copyState!=CopyState::CopyFailed)
+        if(settings.status()!=QSettings::NoError && copyState!=CopyState::Retrying && copyState!=CopyState::ClearFailed && !copyFailed())
             showCopyState(CopyState::PreferencesFailed);
     }
 protected:
@@ -244,7 +245,12 @@ public:
         connect(copy,&QPushButton::clicked,this,[this]{
             if(!generated)return;
             QString text=secrets.text();
-            if(!copyToClipboard(text)){wipeText(text);showCopyState(CopyState::CopyFailed);return;}
+            if(!copyToClipboard(text)){
+                wipeText(text);
+                // An untouched earlier copy keeps its schedule; otherwise nothing of ours is left to clear.
+                if(copied.empty() || GetClipboardSequenceNumber()!=clipboardSequence)forgetCopy();
+                showCopyFailed();return;
+            }
             clipboardElapsed.start();clipboardRetryCount=0;clipboardWiped=false;
             copied.reserve(static_cast<size_t>(text.size()));copied.append(text);wipeText(text);
             clearTimer.stop();countdownTimer.stop();if(autoClear->isChecked()){clearTimer.start(30000);countdownTimer.start(200);}
@@ -342,8 +348,11 @@ public:
         });
         connect(autoClear,&QCheckBox::toggled,this,[this](bool on){
             if(copied.empty() || dropReplacedCopy())return;
-            if(!on){clearTimer.stop();countdownTimer.stop();showCopyState(CopyState::NotAutomatic);}
-            else {clipboardRetryCount=0;clipboardElapsed.start();clearTimer.start(30000);countdownTimer.start(200);showCopyState(CopyState::Countdown);}
+            if(!on){clearTimer.stop();countdownTimer.stop();}
+            else {clipboardRetryCount=0;clipboardElapsed.start();clearTimer.start(30000);countdownTimer.start(200);}
+            // After a failed copy, "copied" would wrongly suggest that the new password is on the clipboard.
+            if(copyFailed())showCopyFailed();
+            else showCopyState(on?CopyState::Countdown:CopyState::NotAutomatic);
         });
         saveRules();refresh();
         // Force the native HWND now; WinIdChange applies protection before show().
@@ -364,6 +373,8 @@ public:
         if(state==CopyState::Countdown)text=text.arg(qMax<qint64>(0,(30000-clipboardElapsed.elapsed()+999)/1000));
         copyStatus->setText(text);
     }
+    bool copyFailed() const {return copyState==CopyState::CopyFailed || copyState==CopyState::CopyFailedEarlierKept;}
+    void showCopyFailed(){showCopyState(!copied.empty() && clearTimer.isActive()?CopyState::CopyFailedEarlierKept:CopyState::CopyFailed);}
     // New or cleared results drop old messages, except about a copy that is still waiting to be cleared.
     void resetCopyState(){
         showCopyState(copied.empty() || !clearTimer.isActive()?CopyState::None:clipboardRetryCount>0?CopyState::Retrying:CopyState::Countdown);
@@ -407,11 +418,12 @@ public:
             CloseClipboard();
         }
         // Windows adds synthesized formats on CloseClipboard, advancing the sequence.
-        clipboardSequence=transferred?GetClipboardSequenceNumber():0;
-        if(transferred && GetClipboardOwner()!=reinterpret_cast<HWND>(winId()))clipboardSequence=0;
+        // A failed copy keeps the old number, which tells whether an earlier copy is still there.
+        const bool owned=transferred && GetClipboardOwner()==reinterpret_cast<HWND>(winId());
+        if(transferred)clipboardSequence=owned?GetClipboardSequenceNumber():0;
         writingClipboard=false;
         if(!transferred){clipboardData=static_cast<wchar_t*>(GlobalLock(memory));if(clipboardData){SecureZeroMemory(clipboardData,bytes);GlobalUnlock(memory);}GlobalFree(memory);return false;}
-        return clipboardSequence!=0;
+        return owned;
     }
     void retranslate(){
         pass::uiLanguage=language->currentData()=="ja"?2:language->currentData()=="en"?1:0;
@@ -488,7 +500,7 @@ public:
         if(retry && allowRetry){
             if(clipboardRetryCount==0)clipboardRetryElapsed.start();
             if(clipboardRetryCount<50 && clipboardRetryElapsed.elapsed()<5000){
-                ++clipboardRetryCount;clearTimer.start(100);showCopyState(CopyState::Retrying);return;
+                ++clipboardRetryCount;clearTimer.start(100);if(!copyFailed())showCopyState(CopyState::Retrying);return;
             }
         }
         // Never report success after exhaustion or shutdown failure.
