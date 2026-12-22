@@ -1,0 +1,2 @@
+# The embedded wordlist is verified by SHA-256; never convert its line endings.
+resources/wordlists/eff_large_wordlist.txt -text
