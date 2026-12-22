@@ -1,28 +1,28 @@
-# Pass-SSL 安全密碼產生器 v2.2.7
+# Pass-SSL 安全密碼產生器 v2.2.8
 
 ## English overview
 
-**Pass-SSL v2.2.7** is an offline password and passphrase generator for Windows x64, built with C++23/Qt and OpenSSL 4.1.1. It provides configurable character passwords (4–128 characters), EFF word-list passphrases (4–12 words), batch generation, password-strength feedback, and four selectable OpenSSL DRBG options: CTR-DRBG (AES-256-CTR), HASH-DRBG (SHA-256), and HMAC-DRBG (SHA-256 or SHA-512).
+**Pass-SSL v2.2.8** is an offline password and passphrase generator for Windows x64, built with C++23/Qt and OpenSSL 4.1.1. It provides configurable character passwords (4–128 characters), EFF word-list passphrases (4–12 words), batch generation, password-strength feedback, and four selectable OpenSSL DRBG options: CTR-DRBG (AES-256-CTR), HASH-DRBG (SHA-256), and HMAC-DRBG (SHA-256 or SHA-512).
 
 The interface supports **Traditional Chinese, Japanese, and English**. On first launch, the application follows supported Windows display-language preferences; a manually selected language is saved and takes priority thereafter.
 
-Passwords are generated locally, with no generated-password history stored. While the application is open, its optional 30-second clipboard auto-clear timer can clear copied passwords under the stated conditions; **clipboard content is preserved on exit**, and OS-level clipboard history or other copies cannot be guaranteed to be erased.
+Passwords are generated locally, with no generated-password history stored. While the application is open, its optional 30-second clipboard auto-clear timer can clear copied passwords under the stated conditions; **clipboard content is preserved on exit**, and OS-level clipboard history or other copies cannot be guaranteed to be erased. Results are copied only with **Copy all** or **Copy one**; the result and strength-check fields themselves cannot be copied, cut or dragged.
 
-Get the installer or portable ZIP from [the v2.2.7 release](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.2.7). Keep the included DLLs, plugins, and license notices together. The application's own code is MIT-licensed, while its dependencies retain their respective licenses. See the Chinese documentation below for the full security, installation, and testing limitations.
+Get the installer or portable ZIP from [the v2.2.8 release](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.2.8). Keep the included DLLs, plugins, and license notices together. The application's own code is MIT-licensed, while its dependencies retain their respective licenses. See the Chinese documentation below for the full security, installation, and testing limitations.
 
 
 作者：Kaido-MSVC　·　Copyright (c) 2026 Kaido-MSVC　·　MIT License
 
 ## 專案介紹
 
-以 Pass BCrypt 2.0 為基礎的獨立 OpenSSL 版。Pass-SSL 的版本來源可從 [v2.2.7 Tag](https://github.com/Kaido-MSVC/Pass/tree/v2.2.7) 查閱。應用程式名稱、設定與安裝目錄均為 Pass-SSL，兩版可並存。
+以 Pass BCrypt 2.0 為基礎的獨立 OpenSSL 版。Pass-SSL 的版本來源可從 [v2.2.8 Tag](https://github.com/Kaido-MSVC/Pass/tree/v2.2.8) 查閱。應用程式名稱、設定與安裝目錄均為 Pass-SSL，兩版可並存。
 
 ## 正式下載
 
-- [v2.2.7 安裝版與免安裝版](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.2.7)
-- [原始碼 ZIP](https://github.com/Kaido-MSVC/Pass/archive/refs/tags/v2.2.7.zip)（GitHub 依 Tag 自動產生）· [SHA256SUMS.txt](https://github.com/Kaido-MSVC/Pass/releases/download/v2.2.7/SHA256SUMS.txt)
+- [v2.2.8 安裝版與免安裝版](https://github.com/Kaido-MSVC/Pass/releases/tag/v2.2.8)
+- [原始碼 ZIP](https://github.com/Kaido-MSVC/Pass/archive/refs/tags/v2.2.8.zip)（GitHub 依 Tag 自動產生）· [SHA256SUMS.txt](https://github.com/Kaido-MSVC/Pass/releases/download/v2.2.8/SHA256SUMS.txt)
 
-v2.2.7 將語言標準提高為 C++23，並更新為 MSVC 14.52、Qt 6.12.1 與 OpenSSL 4.1.1；程式功能不變。詳見下方[版本紀錄](#版本紀錄)。
+v2.2.8 修正剪貼簿保護的缺口與提示，並新增「複製單筆」；密碼產生方式、工具鏈與依賴版本不變。詳見下方[版本紀錄](#版本紀錄)。
 
 ## 授權
 
@@ -42,6 +42,7 @@ Pass-SSL 本身以 **MIT License** 開源，全文見 `LICENSE.txt`。MIT 只涵
 
 - 字元密碼 4–128 字元，大小寫／數字／符號最低數量、自訂與排除字元、批次 1–100。
 - EFF Long Wordlist 7,776 詞內嵌，單詞 4–12（預設 6），允許重複，三種分隔符。來源雜湊 `addd35536511597a02fa0a9ff1e5284677b8883b83e986e43f15a3db996b903e`。
+- 結果可「複製全部」，多筆時也可用「複製單筆」指定第幾筆。結果欄不能選字或拖曳；強度檢查欄可輸入、貼上與刪除，但不能複製或剪下。
 
 ## 安全機制
 
@@ -77,7 +78,7 @@ Pass-SSL 本身以 **MIT License** 開源，全文見 `LICENSE.txt`。MIT 只涵
 
 CMake 明確使用 `D:/Program Files/OpenSSL-Win64`，精確要求 4.1.1 Crypto；匯入庫鎖定 `lib/VC/x64/MD/libcrypto.lib`，用 dumpbin 驗證 x64 與 libcrypto-4-x64.dll 匯入、Release 動態 CRT 相依性，避免 static、MT 或 Debug 庫。組態後將同來源 DLL 複製到 build。更換 OpenSSL 根目錄必須重新組態。
 
-CTest 包含原有規則、GUI、拒絕取樣、失敗、取消、逾時、清零、詞表與生命週期測試，另有四演算法獨立狀態、失敗不備援、provider/SEED-SRC/DRBG 初始化錯誤、重填錯誤及零化測試。GUI 測試使用暫存設定；畫面檔存至 build。
+CTest 包含原有規則、GUI、拒絕取樣、失敗、取消、逾時、清零、詞表與生命週期測試，另有四演算法獨立狀態、失敗不備援、provider/SEED-SRC/DRBG 初始化錯誤、重填錯誤及零化測試。GUI 測試使用暫存設定；畫面檔存至 build。`clipboard_state` 以假剪貼簿與 Qt offscreen 平台檢查剪貼簿狀態、提示與複製限制，不讀寫系統剪貼簿；其他 GUI 測試仍會使用並覆寫系統剪貼簿。
 
 ### 部署
 
@@ -125,6 +126,16 @@ API 依據：[OpenSSL EVP_RAND](https://docs.openssl.org/4.0/man3/EVP_RAND/)、[
 - `clipboard_exit` 使用公開固定樣本，從實際視窗產生、點複製、立即退出，待寫入行程完全結束，再啟動獨立原生讀取行程。涵蓋視窗 close、WM_CLOSE、SC_CLOSE（標題列／系統關閉）、QApplication 退出、同步解構，自動清除開／關，以及外部覆寫／清空；只記錄結果，不記錄剪貼簿文字。
 
 ## 版本紀錄
+
+### v2.2.8 剪貼簿保護修正與複製單筆
+
+- 結果欄不再能選字、以快速鍵複製或拖曳；強度檢查欄不再能複製或剪下（含右鍵選單），仍可輸入、貼上與刪除。先前勾選「顯示密碼」後，可由這兩欄取出沒有歷程排除標記、也不會自動清除的明文。
+- 新增「複製單筆」：產生多筆時，可選擇第幾筆單獨複製；排除標記、倒數與失敗處理和「複製全部」相同。
+- 再次複製失敗時，若前一次複製的內容仍在剪貼簿，會照原定時間清除；先前會誤報「已由其他複製取代」，並讓該內容留在剪貼簿。
+- 取消自動清除、重試清除與最後無法清除時，都會說明目前狀態；切換語言後提示會保留並改用新語言。
+- 修正背景工作剛好在檢查期間結束時，「產生密碼」按鈕可能維持停用的問題。
+- 以 `.gitattributes` 鎖定 EFF 詞表的換行，避免 `core.autocrlf=true` 重新 clone 後詞表雜湊不符，使單詞模式停用。已發布的 v2.2.7 不受此問題影響。
+- 關閉程式後保留剪貼簿內容的行為不變；設定、演算法、熵計算與擷取保護不變。
 
 ### v2.2.7 工具鏈與依賴更新
 
