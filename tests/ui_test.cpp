@@ -1,5 +1,6 @@
 #define PASS_UI_TEST
 #include "../src/main.cpp"
+#include "clipboard_text.h"
 #include <QtTest>
 #include <condition_variable>
 namespace {
@@ -22,6 +23,11 @@ QPushButton* button(Window& w,const QString& text) {for(auto b:w.findChildren<QP
 QString partialThenBlock(const pass::Rules& r,const std::function<bool()>& c) {
     if(calls++==0)return QStringLiteral("Abc!2345");
     return blockingGenerator(r,c);
+}
+// Windows itself may hold the clipboard for a moment after a change. Like a user, press again.
+void copyAll(Window& w) {
+ auto copy=button(w,QStringLiteral("複製全部"));copy->click();
+ for(int i=0;i<20 && w.findChild<QLabel*>("copyStatus")->text().startsWith(QStringLiteral("無法複製"));++i){QTest::qWait(30);copy->click();}
 }
 QString partialThenFail(const pass::Rules&,const std::function<bool()>&) {
     if(calls++==0)return QStringLiteral("Abc!2345");
@@ -105,11 +111,11 @@ private slots:
   const QString secrets=output->toPlainText();QCOMPARE(secrets.split('\n').size(),3);QVERIFY(hidden!=secrets);
   reveal->setChecked(false);QCOMPARE(output->toPlainText(),hidden);reveal->setChecked(true);QCOMPARE(output->toPlainText(),secrets);
   QPushButton *copy=nullptr,*clear=nullptr;for(auto button:w.findChildren<QPushButton*>()){if(button->text()==QStringLiteral("複製全部"))copy=button;if(button->text()==QStringLiteral("清除結果"))clear=button;}QVERIFY(copy);QVERIFY(clear);
-  copy->click();QCOMPARE(QApplication::clipboard()->text(),secrets);auto timer=w.findChild<QTimer*>("clipboardTimer");QVERIFY(timer);
-  QApplication::clipboard()->setText("other application content");timer->start(1);QTest::qWait(30);QCOMPARE(QApplication::clipboard()->text(),QString("other application content"));
-  copy->click();timer->start(1);QTRY_VERIFY(QApplication::clipboard()->text().isEmpty());
-  copy->click();QCOMPARE(QApplication::clipboard()->text(),secrets);
-  clear->click();QVERIFY(QApplication::clipboard()->text().isEmpty());QVERIFY(output->toPlainText().isEmpty());QVERIFY(output->property("secret").toString().isEmpty());
+  copyAll(w);QCOMPARE(clipboardText(),secrets);auto timer=w.findChild<QTimer*>("clipboardTimer");QVERIFY(timer);
+  QApplication::clipboard()->setText("other application content");timer->start(1);QTest::qWait(30);QCOMPARE(clipboardText(),QString("other application content"));
+  copyAll(w);timer->start(1);QTRY_VERIFY(clipboardText().isEmpty());
+  copyAll(w);QCOMPARE(clipboardText(),secrets);
+  clear->click();QTRY_VERIFY(clipboardText().isEmpty());QVERIFY(output->toPlainText().isEmpty());QVERIFY(output->property("secret").toString().isEmpty());
   output->undo();QVERIFY(output->toPlainText().isEmpty());
   w.findChild<QSpinBox*>("characterLength")->setValue(4);w.findChild<QSpinBox*>("minimum0")->setValue(8);QVERIFY(!generate->isEnabled());
  }
@@ -125,13 +131,15 @@ private slots:
   for(const auto& line:text.split('\n'))QCOMPARE(line.size(),119);
   auto check=w.findChildren<QLineEdit*>().last();QCOMPARE(check->text().size(),119);
   QVERIFY(w.findChild<QLabel*>("resultLength")->text().contains("119"));
-  button(w,QStringLiteral("複製全部"))->click();QCOMPARE(QApplication::clipboard()->text(),text);
+  copyAll(w);QTRY_COMPARE(clipboardText(),text);
   auto timer=w.findChild<QTimer*>("clipboardTimer");QCOMPARE(timer->interval(),30000);
-  timer->start(1);QTRY_VERIFY(QApplication::clipboard()->text().isEmpty());
-  button(w,QStringLiteral("複製全部"))->click();QApplication::clipboard()->setText("new external data");
-  timer->start(1);QTest::qWait(30);QCOMPARE(QApplication::clipboard()->text(),QStringLiteral("new external data"));
-  button(w,QStringLiteral("複製全部"))->click();w.findChild<QTabWidget*>("modeTabs")->setCurrentIndex(0);
-  QVERIFY(output->toPlainText().isEmpty());QVERIFY(check->text().isEmpty());QVERIFY(QApplication::clipboard()->text().isEmpty());
+  timer->start(1);QTRY_VERIFY(clipboardText().isEmpty());
+  copyAll(w);QApplication::clipboard()->setText("new external data");
+  timer->start(1);QTest::qWait(30);QCOMPARE(clipboardText(),QStringLiteral("new external data"));
+  copyAll(w);w.findChild<QTabWidget*>("modeTabs")->setCurrentIndex(0);
+  QVERIFY(output->toPlainText().isEmpty());QVERIFY(check->text().isEmpty());
+  // Windows itself may hold the clipboard right after a copy; clearing is then retried.
+  QTRY_VERIFY(clipboardText().isEmpty());
   for(auto box:w.findChildren<QCheckBox*>())if(box->text()==QStringLiteral("顯示密碼"))QVERIFY(!box->isChecked());
   wipeText(text);
  }

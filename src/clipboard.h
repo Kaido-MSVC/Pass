@@ -60,12 +60,15 @@ inline bool copy(HWND owner, const QString& text) {
     return ok;
 }
 
+// Cheap enough to poll: does not open the clipboard.
+inline bool owned(HWND owner) { return GetClipboardOwner() == owner; }
+
 inline ClearResult clear(HWND owner, const QString& expected, int attempts = 1) {
     if (!open(owner, attempts)) return ClearResult::Busy;
     ClearResult result = ClearResult::NotOurs;
     // Checked while the clipboard is open, so nobody can replace it in between.
     // Any other program that copies, even identical text, takes ownership away.
-    if (GetClipboardOwner() == owner) {
+    if (owned(owner)) {
         if (HANDLE handle = GetClipboardData(CF_UNICODETEXT)) {
             const SIZE_T bytes = (static_cast<SIZE_T>(expected.size()) + 1) * sizeof(wchar_t);
             const void* data = GlobalSize(handle) >= bytes ? GlobalLock(handle) : nullptr;

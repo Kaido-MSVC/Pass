@@ -1,5 +1,6 @@
 #define PASS_UI_TEST
 #include "../src/main.cpp"
+#include "clipboard_text.h"
 #include <QtTest>
 #include <cmath>
 
@@ -49,8 +50,8 @@ private slots:
         // Copy from masked results; no HTML interpretation of < > or punctuation.
         QVERIFY(out->toPlainText()!=symbols+"\n"+symbols);
         auto copy=namedButton(w,QStringLiteral("複製全部"));QVERIFY(copy);copy->click();
-        QCOMPARE(QApplication::clipboard()->text(),symbols+"\n"+symbols);
-        namedButton(w,QStringLiteral("清除結果"))->click();QVERIFY(QApplication::clipboard()->text().isEmpty());
+        QCOMPARE(clipboardText(),symbols+"\n"+symbols);
+        namedButton(w,QStringLiteral("清除結果"))->click();QTRY_VERIFY(clipboardText().isEmpty());
     }
     void copySingleResult(){
         serial=0;Window w(numberedFixture);auto batch=w.findChild<QSpinBox*>("characterBatch");batch->setValue(5);
@@ -59,7 +60,7 @@ private slots:
         QVERIFY(single->isHidden() || single->parentWidget()->isHidden());
         generate->click();QTRY_VERIFY(!out->toPlainText().isEmpty());
         QVERIFY(!single->parentWidget()->isHidden());QCOMPARE(index->minimum(),1);QCOMPARE(index->maximum(),5);
-        for(int i:{1,3,5}){index->setValue(i);single->click();QCOMPARE(QApplication::clipboard()->text(),QStringLiteral("Item-%1").arg(i,3,10,QChar('0')));}
+        for(int i:{1,3,5}){index->setValue(i);single->click();QCOMPARE(clipboardText(),QStringLiteral("Item-%1").arg(i,3,10,QChar('0')));}
         QVERIFY(w.findChild<QTimer*>("clipboardTimer")->isActive());
         // Revealing the results keeps the chosen entry; a new batch resets it.
         for(auto box:w.findChildren<QCheckBox*>())if(box->text()==QStringLiteral("顯示密碼"))box->setChecked(true);
@@ -79,7 +80,7 @@ private slots:
         QTest::mousePress(view,Qt::LeftButton,{},from);QTest::mouseMove(view,to);QTest::mouseRelease(view,Qt::LeftButton,{},to);QVERIFY(!out->textCursor().hasSelection());
         QTest::mouseDClick(view,Qt::LeftButton,{},from);QVERIFY(!out->textCursor().hasSelection());
         out->setFocus();QTest::keyClick(out,Qt::Key_A,Qt::ControlModifier);QTest::keyClick(out,Qt::Key_C,Qt::ControlModifier);QTest::keyClick(out,Qt::Key_Insert,Qt::ControlModifier);
-        QVERIFY(!out->textCursor().hasSelection());QCOMPARE(QApplication::clipboard()->text(),QString("untouched"));
+        QVERIFY(!out->textCursor().hasSelection());QCOMPARE(clipboardText(),QString("untouched"));
         // Still scrollable by wheel and by keyboard.
         auto bar=out->verticalScrollBar();QVERIFY(bar->maximum()>0);bar->setValue(0);
         QWheelEvent wheel(QPointF(from),view->mapToGlobal(QPointF(from)),{},QPoint(0,-120),Qt::NoButton,Qt::NoModifier,Qt::NoScrollPhase,false);
@@ -96,7 +97,7 @@ private slots:
         const QList<std::pair<Qt::Key,Qt::KeyboardModifier>> keys={{Qt::Key_C,Qt::ControlModifier},{Qt::Key_X,Qt::ControlModifier},{Qt::Key_Insert,Qt::ControlModifier},{Qt::Key_Delete,Qt::ShiftModifier}};
         for(const auto& key:keys){
             check->selectAll();QTest::keyClick(check,key.first,key.second);
-            QCOMPARE(check->text(),QString("typed"));QCOMPARE(QApplication::clipboard()->text(),QString("untouched"));
+            QCOMPARE(check->text(),QString("typed"));QCOMPARE(clipboardText(),QString("untouched"));
         }
         // The menu keeps paste but offers neither copy nor cut.
         check->selectAll();QContextMenuEvent request(QContextMenuEvent::Mouse,check->rect().center(),check->mapToGlobal(check->rect().center()));

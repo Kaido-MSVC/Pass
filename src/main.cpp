@@ -27,6 +27,37 @@ protected:
     }
 };
 
+// Every text the copy status can show, so the label can reserve room for the longest one.
+namespace copytext {
+const QString Copied=QStringLiteral("已複製。");
+const QString NotAutomatic=QStringLiteral("已複製；不會自動清除。");
+const QString Countdown=QStringLiteral("已複製；%1 秒後清除剪貼簿。");
+const QString Replaced=QStringLiteral("剪貼簿已由其他複製取代。");
+const QString Cleared=QStringLiteral("剪貼簿已清除。");
+const QString Retrying=QStringLiteral("剪貼簿使用中，正在重試清除…");
+const QString ClearFailed=QStringLiteral("無法清除剪貼簿：其他程式正在使用，請自行清除。");
+const QString CopyFailed=QStringLiteral("無法複製：剪貼簿目前無法使用，請再試一次。");
+const QStringList All={Copied,NotAutomatic,Countdown.arg(30),Replaced,Cleared,Retrying,ClearFailed,CopyFailed};
+}
+
+// Its size never depends on the current text, so a changing message cannot move the layout.
+class StatusLabel : public QLabel {
+public:
+    StatusLabel() {
+        setWordWrap(true); setAlignment(Qt::AlignLeft | Qt::AlignTop);
+        // QLabel sets this itself only once it has text.
+        QSizePolicy policy = sizePolicy(); policy.setHeightForWidth(true); setSizePolicy(policy);
+    }
+    int heightForWidth(int width) const override {
+        int height = 0;
+        for (const QString& text : copytext::All)
+            height = qMax(height, fontMetrics().boundingRect(0, 0, width, QWIDGETSIZE_MAX, Qt::TextWordWrap, text).height());
+        return height;
+    }
+    QSize sizeHint() const override { const int width = fontMetrics().averageCharWidth() * 20; return {width, heightForWidth(width)}; }
+    QSize minimumSizeHint() const override { return {fontMetrics().averageCharWidth() * 8, fontMetrics().lineSpacing()}; }
+};
+
 class Window : public QMainWindow {
     QSpinBox *length, *batch, *wordCount, *wordBatch, *singleIndex;
     QWidget *singleRow;
@@ -40,15 +71,20 @@ class Window : public QMainWindow {
     QCheckBox *ambiguous, *visible, *autoClear;
     QLineEdit *custom, *excluded, *check;
     QPlainTextEdit *output;
-    QLabel *ruleStatus, *entropyLabel, *analysisLabel, *matchLabel, *copyStatus;
+    QLabel *ruleStatus, *entropyLabel, *analysisLabel, *matchLabel;
+    StatusLabel *copyStatus;
     QProgressBar *strength;
     QPushButton *generateButton, *cancelButton;
     std::shared_ptr<Generation> job;
     QTimer pollTimer;
     SecretText secrets;
 
-    QTimer clearTimer;
+    static constexpr int ClearDelayMs = 30000;
+    enum class ClearReason { Timed, Requested, Closing };
+    QTimer clearTimer, countdownTimer;
+    qint64 countdownStart = 0;
     int clearRetries = 0;
+    ClearReason clearReason = ClearReason::Timed; // Retries keep the original reason.
     SecretText copied;
     QSettings settings;
     bool generated = false;
@@ -117,6 +153,7 @@ protected:
     }
 public:
 #ifdef PASS_TESTING
+    static inline const qint64* testClockMs = nullptr;
     explicit Window(Generator generator = static_cast<Generator>(pass::generate), WordGenerator wordGenerator = static_cast<WordGenerator>(pass::generate)) {
 #else
     Window() {
@@ -167,11 +204,14 @@ public:
         singleRow=new QWidget;auto singleLayout=new QHBoxLayout(singleRow);singleLayout->setContentsMargins(0,0,0,0);
         singleIndex=new QSpinBox;singleIndex->setObjectName("singleIndex");singleIndex->setPrefix(QStringLiteral("第 "));singleIndex->setSuffix(QStringLiteral(" 筆"));singleIndex->setAccessibleName(QStringLiteral("要複製的筆數"));
         auto copyOne=new QPushButton(QStringLiteral("複製單筆"));copyOne->setObjectName("copySingle");singleLayout->addWidget(singleIndex,1);singleLayout->addWidget(copyOne,1);
-        singleRow->hide();resultLayout->addWidget(singleRow);copyStatus=new QLabel;copyStatus->setWordWrap(true);resultLayout->addWidget(copyStatus);
+        singleRow->hide();resultLayout->addWidget(singleRow);copyStatus=new StatusLabel;copyStatus->setObjectName("copyStatus");resultLayout->addWidget(copyStatus);
         inspector=new QGroupBox(QStringLiteral("密碼強度檢查"));auto inspectLayout=new QVBoxLayout(inspector);rightLayout->addWidget(inspector);
         check=new CheckEdit;check->setMaxLength(128);check->setEchoMode(QLineEdit::Password);check->setPlaceholderText(QStringLiteral("輸入密碼，或使用第一筆產生結果"));inspectLayout->addWidget(check);strength=new QProgressBar;strength->setRange(0,100);inspectLayout->addWidget(strength);matchLabel=new QLabel;matchLabel->setWordWrap(true);inspectLayout->addWidget(matchLabel);analysisLabel=new QLabel;analysisLabel->setWordWrap(true);analysisLabel->setProperty("muted",true);inspectLayout->addWidget(analysisLabel);
         clearTimer.setParent(this);clearTimer.setObjectName("clipboardTimer");clearTimer.setSingleShot(true);
-        connect(&clearTimer,&QTimer::timeout,this,[this]{clearCopied();});
+        clearTimer.setTimerType(Qt::PreciseTimer); // Coarse timers may fire up to 5% early.
+        countdownTimer.setParent(this);countdownTimer.setObjectName("clipboardCountdown");countdownTimer.setInterval(200);
+        connect(&countdownTimer,&QTimer::timeout,this,[this]{updateCountdown();});
+        connect(&clearTimer,&QTimer::timeout,this,[this]{clearCopied(clearReason);});
         connect(copy,&QPushButton::clicked,this,[this]{
             if(!generated)return;
             QString text=secrets.text();copySecret(text);
@@ -181,15 +221,18 @@ public:
             QString text=secrets.text();const int index=singleIndex->value()-1;
             QString one=text.section('\n',index,index);wipeText(text);copySecret(one);
         });
-        connect(autoClear,&QCheckBox::toggled,this,[this]{if(!copied.empty())scheduleClear();});
-        connect(erase,&QPushButton::clicked,this,[this]{abandonJob();clearResults();clearCopied();refresh();});
+        connect(autoClear,&QCheckBox::toggled,this,[this](bool on){
+            if(copied.empty())return;
+            if(on)startCountdown();else{stopClearing();copyStatus->setText(copytext::NotAutomatic);}
+        });
+        connect(erase,&QPushButton::clicked,this,[this]{abandonJob();clearResults();clearCopied(ClearReason::Requested);refresh();});
         connect(visible,&QCheckBox::toggled,this,[this](bool show){check->setEchoMode(show?QLineEdit::Normal:QLineEdit::Password);if(generated)displayResults();});
 #ifdef PASS_TESTING
         connect(generateButton,&QPushButton::clicked,this,[this,generator,wordGenerator]{
 #else
         connect(generateButton,&QPushButton::clicked,this,[this]{
 #endif
-            saveRules();clearResults();
+            saveRules();clearResults();refreshCopyStatus();
             try {
 #ifdef PASS_TESTING
                 job = wordMode() ? startGeneration(phraseRules(),wordBatch->value(),wordGenerator) : startGeneration(rules(),batch->value(),generator);
@@ -221,13 +264,13 @@ public:
             secrets.swap(completed->secret);generated=true;displayResults();
             QString text=secrets.text();const int count=static_cast<int>(text.count('\n'))+1;
             singleIndex->setRange(1,count);singleIndex->setValue(1);singleRow->setVisible(count>1);
-            QString first=text.section('\n',0,0);check->setText(first);wipeText(first);wipeText(text);copyStatus->clear();
+            QString first=text.section('\n',0,0);check->setText(first);wipeText(first);wipeText(text);refreshCopyStatus();
         });
         connect(length,&QSpinBox::valueChanged,this,[this]{refresh();});for(auto spin:minima)connect(spin,&QSpinBox::valueChanged,this,[this]{refresh();});for(auto box:enabled)connect(box,&QCheckBox::toggled,this,[this]{refresh();});connect(ambiguous,&QCheckBox::toggled,this,[this]{refresh();});for(auto field:{custom,excluded,check})connect(field,&QLineEdit::textChanged,this,[this]{refresh();});
         connect(wordCount,&QSpinBox::valueChanged,this,[this]{refresh();});
         connect(separator,&QComboBox::currentIndexChanged,this,[this]{refresh();});
         connect(tabs,&QTabWidget::currentChanged,this,[this]{
-            abandonJob(); clearResults(); clearCopied(); visible->setChecked(false);
+            abandonJob(); clearResults(); clearCopied(ClearReason::Requested); visible->setChecked(false);
             check->setMaxLength(wordMode() && pass::wordlist().available() ? 12 * pass::wordlist().maxLength + 11 : 128);
             refresh();
         });
@@ -266,26 +309,54 @@ public:
     // Takes over and wipes the caller's plain text.
     void copySecret(QString& text) {
         if(!pass::clipboard::copy(reinterpret_cast<HWND>(winId()),text)){
-            // Any earlier copy keeps its own tracking and timer.
-            wipeText(text);copyStatus->setText(QStringLiteral("無法複製：剪貼簿目前無法使用，請再試一次。"));return;
+            // Any earlier copy is still cleared on time, but its countdown must not hide this message.
+            countdownTimer.stop();wipeText(text);copyStatus->setText(copytext::CopyFailed);return;
         }
         copied.reserve(static_cast<size_t>(text.size()));copied.append(text);wipeText(text);
-        scheduleClear();
+        if(autoClear->isChecked())startCountdown();else{stopClearing();copyStatus->setText(copytext::Copied);}
     }
-    void scheduleClear() {
-        clearRetries=0;clearTimer.stop();if(autoClear->isChecked())clearTimer.start(30000);
-        copyStatus->setText(autoClear->isChecked()?QStringLiteral("已複製；30 秒後只清除仍相同的內容。"):QStringLiteral("已複製；不會自動清除剪貼簿。"));
+    static qint64 clockMs() {
+#ifdef PASS_TESTING
+        if(testClockMs)return *testClockMs;
+#endif
+        using namespace std::chrono;
+        return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
     }
-    void clearCopied(bool closing=false) {
-        clearTimer.stop();if(copied.empty())return;
+    void stopClearing() { clearTimer.stop();countdownTimer.stop();clearRetries=0; }
+    void startCountdown() {
+        clearRetries=0;clearReason=ClearReason::Timed;countdownStart=clockMs();clearTimer.start(ClearDelayMs);countdownTimer.start();updateCountdown();
+    }
+    void updateCountdown() {
+        // Any other copy takes ownership away. The content itself is compared when clearing.
+        if(!pass::clipboard::owned(reinterpret_cast<HWND>(winId()))){
+            stopClearing();copied.clear();copyStatus->setText(copytext::Replaced);return;
+        }
+        const qint64 left=ClearDelayMs-(clockMs()-countdownStart);
+        if(left<=0){clearCopied(ClearReason::Timed);return;}
+        copyStatus->setText(copytext::Countdown.arg((left+999)/1000));
+    }
+    // New results drop old messages, except about a copy that is still waiting to be cleared.
+    void refreshCopyStatus() {
+        if(!clearTimer.isActive())copyStatus->clear();
+        else if(clearRetries>0)copyStatus->setText(copytext::Retrying);
+        else{countdownTimer.start();updateCountdown();}
+    }
+    void clearCopied(ClearReason reason) {
+        clearTimer.stop();countdownTimer.stop();if(copied.empty())return;
+        clearReason=reason;const bool closing=reason==ClearReason::Closing;
         QString expected=copied.text();
         const auto result=pass::clipboard::clear(reinterpret_cast<HWND>(winId()),expected,closing?10:1);
         wipeText(expected);
         if(result==pass::clipboard::ClearResult::Busy && !closing){
             // Retry without blocking the window, for at most about five seconds.
-            if(clearRetries<50){++clearRetries;clearTimer.start(100);return;}
-            copyStatus->setText(QStringLiteral("無法清除剪貼簿：其他程式正在使用，請自行清除。"));
-        }
+            if(clearRetries<50){
+                if(clearRetries++==0)copyStatus->setText(copytext::Retrying);
+                clearTimer.start(100);return;
+            }
+            copyStatus->setText(copytext::ClearFailed);
+        } else if(reason==ClearReason::Timed)
+            copyStatus->setText(result==pass::clipboard::ClearResult::Cleared?copytext::Cleared:copytext::Replaced);
+        else if(!closing)copyStatus->clear(); // The user asked for this, so only a retry needed a message.
         clearRetries=0;copied.clear();
     }
     void clearResults() {
@@ -301,7 +372,7 @@ public:
     ~Window() override {
         pollTimer.stop();abandonJob();saveRules();clearResults();
         // Without auto-clear the user keeps the copy, unless a requested clear is still being retried.
-        if(autoClear->isChecked() || clearRetries>0)clearCopied(true);
+        if(autoClear->isChecked() || clearRetries>0)clearCopied(ClearReason::Closing);
     }
 };
 void applyAppearance(QApplication& app, const QString& choice) {
