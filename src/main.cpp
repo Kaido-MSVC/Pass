@@ -59,7 +59,10 @@ class Window : public QMainWindow {
         ruleStatus->setText(error.isEmpty() ? (words && wordCount->value() < 6 ? QStringLiteral("規則可用；EFF 建議至少使用 6 個單詞。") : QStringLiteral("規則可用；密碼以安全亂數均勻取樣。")) : error);
         const bool dark=qApp->palette().color(QPalette::Window).lightness()<128;
         ruleStatus->setStyleSheet(error.isEmpty()?(dark?"color:#65cfb6":"color:#126c56"):(dark?"color:#f09191":"color:#a82929"));
-        generateButton->setEnabled(error.isEmpty() && !job && !generationBusy.load());
+        // Read once: a worker finishing in between must not leave the button disabled with no timer.
+        const bool busy = job || generationBusy.load();
+        generateButton->setEnabled(error.isEmpty() && !busy);
+        if (busy && !pollTimer.isActive()) pollTimer.start();
         characterPage->setEnabled(!job); wordPage->setEnabled(!job && pass::wordlist().available());
         for (int i = 0; i < 4; ++i) minima[i]->setEnabled(enabled[i]->isChecked());
         if (words) {
@@ -168,12 +171,17 @@ public:
             }
             catch(const std::exception&) {ruleStatus->setText(QStringLiteral("無法啟動背景工作。"));return;}
             if(!job){ruleStatus->setText(QStringLiteral("安全亂數服務仍在處理先前工作，請稍後重試。"));return;}
+            pollTimer.start();
             characterPage->setEnabled(false);wordPage->setEnabled(false);generateButton->setEnabled(false);cancelButton->setEnabled(true);ruleStatus->setText(QStringLiteral("正在產生…"));
         });
         connect(cancelButton,&QPushButton::clicked,this,[this]{abandonJob();refresh();ruleStatus->setText(QStringLiteral("已取消；不會顯示本次結果。"));});
-        pollTimer.setInterval(25);
+        pollTimer.setParent(this);pollTimer.setObjectName("generationTimer");pollTimer.setInterval(25);
         connect(&pollTimer,&QTimer::timeout,this,[this]{
-            if(!job){generateButton->setEnabled(!generationBusy.load() && validationError().isEmpty());return;}
+            if(!job){
+                // Only an abandoned worker is left to wait for; an idle window does no periodic work.
+                if(generationBusy.load())return;
+                pollTimer.stop();generateButton->setEnabled(validationError().isEmpty());return;
+            }
             if(std::chrono::steady_clock::now()-job->started>=std::chrono::seconds(10)){
                 abandonJob();refresh();ruleStatus->setText(QStringLiteral("等待安全亂數服務逾時，已停止接收結果。"));return;
             }
@@ -184,7 +192,7 @@ public:
             if(!completed->error.isEmpty()){ruleStatus->setText(completed->error);return;}
             secrets.swap(completed->secret);generated=true;displayResults();
             QString text=secrets.text();QString first=text.section('\n',0,0);check->setText(first);wipeText(first);wipeText(text);copyStatus->clear();
-        });pollTimer.start();
+        });
         connect(length,&QSpinBox::valueChanged,this,[this]{refresh();});for(auto spin:minima)connect(spin,&QSpinBox::valueChanged,this,[this]{refresh();});for(auto box:enabled)connect(box,&QCheckBox::toggled,this,[this]{refresh();});connect(ambiguous,&QCheckBox::toggled,this,[this]{refresh();});for(auto field:{custom,excluded,check})connect(field,&QLineEdit::textChanged,this,[this]{refresh();});
         connect(wordCount,&QSpinBox::valueChanged,this,[this]{refresh();});
         connect(separator,&QComboBox::currentIndexChanged,this,[this]{refresh();});

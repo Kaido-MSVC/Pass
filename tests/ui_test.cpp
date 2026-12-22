@@ -62,6 +62,28 @@ private slots:
   QTRY_VERIFY_WITH_TIMEOUT(!cancel->isEnabled(),12000);QVERIFY(generationBusy.load());
   QVERIFY(w.findChild<QPlainTextEdit*>()->toPlainText().isEmpty());
   bool timeout=false;for(auto label:w.findChildren<QLabel*>())timeout|=label->text().contains(QStringLiteral("逾時"));QVERIFY(timeout);
+  auto poll=w.findChild<QTimer*>("generationTimer");auto generate=w.findChild<QPushButton*>("primary");
+  QVERIFY(poll->isActive());QVERIFY(!generate->isEnabled());
+  block.release();QTRY_VERIFY(!poll->isActive());QVERIFY(generate->isEnabled());
+ }
+ void pollingOnlyWhileWorking(){
+  BlockScope block;Window w(blockingGenerator);
+  auto poll=w.findChild<QTimer*>("generationTimer");QVERIFY(poll);auto generate=w.findChild<QPushButton*>("primary");
+  QVERIFY(!poll->isActive());w.show();QTest::qWait(100);QVERIFY(!poll->isActive());
+  // A cancelled worker is still blocked: keep polling until it has really finished.
+  generate->click();QTRY_COMPARE(calls.load(),1);QVERIFY(poll->isActive());
+  button(w,QStringLiteral("取消產生"))->click();QTest::qWait(80);QVERIFY(poll->isActive());QVERIFY(!generate->isEnabled());
+  {
+   // A window opened meanwhile has to recover on its own too.
+   Window second(blockingGenerator);auto secondButton=second.findChild<QPushButton*>("primary");
+   QVERIFY(!secondButton->isEnabled());QVERIFY(second.findChild<QTimer*>("generationTimer")->isActive());
+   block.release();
+   QTRY_VERIFY(!second.findChild<QTimer*>("generationTimer")->isActive());QVERIFY(secondButton->isEnabled());
+  }
+  QTRY_VERIFY(!poll->isActive());QVERIFY(generate->isEnabled());
+  // Normal completion.
+  generate->click();QVERIFY(poll->isActive());QTRY_VERIFY(!w.findChild<QPlainTextEdit*>()->toPlainText().isEmpty());
+  QTRY_VERIFY(!poll->isActive());QVERIFY(generate->isEnabled());
  }
  void partialBatchClearedOnCancel(){
   BlockScope block;auto job=startGeneration(pass::Rules{},2,partialThenBlock);QVERIFY(job);QTRY_VERIFY(calls.load()>=3);
